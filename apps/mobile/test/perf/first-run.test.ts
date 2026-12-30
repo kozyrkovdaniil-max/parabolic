@@ -45,7 +45,6 @@ const button = (tree: ReactTestRenderer, label: string) => tree.root.findAll(n =
 
 const screens: [string, () => Promise<{ default: ComponentType }>][] = [
   ['Next actions', () => import('@/app/feed')],
-  ['Insights', () => import('@/app/insights')],
   ['Insights today', () => import('@/app/insights-today')],
   ['Objectives', () => import('@/app/objectives')],
   ['New goal', () => import('@/app/goal-new')],

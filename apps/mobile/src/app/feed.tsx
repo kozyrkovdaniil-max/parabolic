@@ -11,6 +11,7 @@ import { openFocus } from '@/components/focus/open';
 import { DayStrip } from '@/components/activity/day-strip';
 import { NothingFitsCard, NowCard } from '@/components/activity/now-card';
 import { GlowBackground } from '@/components/home/glow-background';
+import { openHealth } from '@/components/open-health';
 import { Press } from '@/components/press';
 import { BackButton, Icon, IconButton, Ring } from '@/design/primitives';
 import { haptic } from '@/design/motion';
@@ -91,8 +92,8 @@ export default function ActivityScreen() {
         <BackButton />
         <View style={styles.barRight}>
           <IconButton icon="plus" label="Capture a task" tint={paper.color.textPrimary} onPress={() => router.push('/capture')} />
-          <Press to={0.94} accessibilityRole="button" accessibilityLabel={`Estimated capacity ${ranking.capacity.value}, ${ranking.capacity.label}. Open insights.`}
-            onPress={() => { haptic.tap(); router.replace('/insights'); }} style={styles.ready}>
+          <Press to={0.94} accessibilityRole="button" accessibilityLabel={`Estimated capacity ${ranking.capacity.value}, ${ranking.capacity.label}. Open Health.`}
+            onPress={() => { haptic.tap(); openHealth(); }} style={styles.ready}>
             <Ring value={ranking.capacity.value} tone={tone} />
           </Press>
         </View>

@@ -23,8 +23,7 @@ export const HealthPage = memo(function HealthPage({ pager }: { pager: SharedVal
   return (
     <View style={styles.root}>
       <GlowBackground pager={pager} pagerIndex={PAGE.health} />
-      <InsightsPage pos={away} title="Health" bare
-        lead={step && <Button label={step.label} icon={step.icon} onPress={() => router.push(step.href)} />}>
+      <InsightsPage pos={away} lead={step && <Button label={step.label} icon={step.icon} onPress={() => router.push(step.href)} />}>
         <HealthSignals />
         <Group>
           <NavRow icon="pulse" title="Capacity and baselines" status="What your capacity is made of today" href="/health" />

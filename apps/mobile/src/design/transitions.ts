@@ -1,6 +1,6 @@
 /**
  * Transitions (PAR-030, redone). One rule: motion follows the finger, then settles with a named spring.
- *  - The two main pages (Home, Timeline) share one track; Insights opens from the readiness ring. Every page's look is a pure
+ *  - The two main pages (Home, Timeline) share one track; the readiness ring opens Health. Every page's look is a pure
  *    function of the pager position, so it tracks the drag and reverses exactly (`pageStyle`).
  *  - Pushed screens (Activity feed, Profile, Settings, task detail) use the platform's own push and
  *    swipe-back. Nothing is layered on top of it: no zoom-ins, no staggered rises.

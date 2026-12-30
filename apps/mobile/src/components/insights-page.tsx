@@ -2,7 +2,6 @@ import { useMemo, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Press } from '@/components/press';
 import { router } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { type SharedValue } from 'react-native-reanimated';
 import { useShallow } from 'zustand/react/shallow';
 import { MIN_BASELINE_DAYS, computeBaseline, dailySeries, signalsForDay, usualBand } from '@parabolic/scheduler';
@@ -21,17 +20,13 @@ import { useStore } from '@/state/store';
 /**
  * Insights: what you did (performance) and how your body is doing against your own baseline (recovery).
  * Only what the app recorded; missing readings say "no data" and never lower your capacity.
- * Also the body of the Health page, which gives it a `title`, a `lead` under the summary and more below the rows.
- * Opened from the readiness ring as its own screen; `onClose` draws the collapse control that sends it back into the ring.
+ * The body of the Health page, which draws the sky behind it and adds a `lead` under the summary and more below the rows.
  */
-export function InsightsPage({ pos, onClose, bare = false, title = 'Insights', lead, children }: {
-  /** Drives the rings' draw-in: they draw when it is near 0. A screen that has just opened passes a value held at 0. */
-  pos: SharedValue<number>; onClose?: () => void;
-  /** No background of its own: it is drawn over a blur of Home. */
-  bare?: boolean;
-  title?: string; lead?: ReactNode; children?: ReactNode;
+export function InsightsPage({ pos, lead, children }: {
+  /** Drives the rings' draw-in: they draw when it is near 0. */
+  pos: SharedValue<number>;
+  lead?: ReactNode; children?: ReactNode;
 }) {
-  const insets = useSafeAreaInsets();
   const { tasks, sessions, recs, samples, reports, demo } = useStore(useShallow(s => ({ tasks: s.tasks, sessions: s.sessions, recs: s.recommendations, samples: s.samples, reports: s.reports, demo: s.demo })));
   const input = useEngineInput();
   const cap = useRanking().capacity;
@@ -88,7 +83,7 @@ export function InsightsPage({ pos, onClose, bare = false, title = 'Insights', l
 
   return (
     <View style={styles.root}>
-    <Screen title={title} embedded bare={bare}>
+    <Screen title="Health" embedded bare>
       <InsightRings rings={rings} readiness={capacity} pos={pos} />
       <Text style={styles.reason}>
         {reason.map((p, i) => <Text key={i} style={p.strong && styles.reasonStrong}>{p.text}</Text>)}
@@ -115,22 +110,12 @@ export function InsightsPage({ pos, onClose, bare = false, title = 'Insights', l
       {children}
       <Note>Health data stays on this device. {demo ? 'Demo data: these readings are made up.' : samples.length ? 'Readings come from Health Connect.' : 'No health readings yet. Connect Health Connect in Profile → Health.'}</Note>
     </Screen>
-      {onClose && (
-        <Press to={0.94} accessibilityRole="button" accessibilityLabel="Close Insights" hitSlop={4} onPress={() => { haptic.tap(); onClose(); }}
-          style={[styles.close, { top: insets.top + 14 }]}>
-          <Icon n="down" s={16} />
-        </Press>
-      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  close: {
-    position: 'absolute', right: paper.space.lg, width: 44, height: 44, borderRadius: 999, alignItems: 'center', justifyContent: 'center',
-    backgroundColor: paper.color.surfaceSolid, borderWidth: StyleSheet.hairlineWidth, borderColor: paper.color.surfaceChip,
-  },
   reason: { color: paper.color.textSecondary, fontSize: 20, lineHeight: 26 },
   reasonStrong: { color: paper.color.textPrimary, fontWeight: '700' },
   strip: { flexDirection: 'row', backgroundColor: paper.color.surfaceGlass, borderRadius: paper.radius.lg, padding: 6, borderWidth: 1, borderColor: paper.color.surfaceChip },

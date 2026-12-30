@@ -83,7 +83,7 @@ export const ReviewLayer = memo(function ReviewLayer({ items, pull, strain, open
   return (
     <View pointerEvents="box-none" style={StyleSheet.absoluteFill}>
       {items.map((it, k) => <ReviewCircle key={it.rec.id} item={it} k={k} pull={pull} strain={strain} open={open} onPress={() => onOpen(k)} />)}
-      <Animated.Text pointerEvents="none" style={[styles.label, styles.insights, { left: slotX(0) - 36, top: REVIEW.labelY }, insightsLabel]}>Insights</Animated.Text>
+      <Animated.Text pointerEvents="none" style={[styles.label, styles.insights, { left: slotX(0) - 36, top: REVIEW.labelY }, insightsLabel]}>Health</Animated.Text>
       {items.length === 0 && (
         <Animated.View pointerEvents="none" style={[styles.empty, { left: slotX(1) - REVIEW.slot / 2, top: REVIEW.circleY - 22 }, insightsLabel]}>
           <Text style={styles.emptyTitle}>Nothing to review right now</Text>

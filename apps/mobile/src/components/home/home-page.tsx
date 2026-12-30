@@ -33,7 +33,6 @@ const ZONE = REVIEW.labelY + 20;
 const ZONE_EXTRA = ZONE - REVIEW.header;
 const REVIEW_ACTIONS = [{ name: 'review', label: 'Review suggestions' }];
 
-const openInsights = (x: number, y: number) => router.push({ pathname: '/insights', params: { x: String(Math.round(x)), y: String(Math.round(y)) } });
 const openFeed = () => { haptic.tap(); router.push('/feed'); };
 const openProfile = () => { haptic.tap(); router.push('/you'); };
 const goToday = () => { haptic.tick(); const st = useStore.getState(); st.selectDay(startOfDay(st.now, st.settings.timeZone)); };
@@ -225,11 +224,7 @@ export const HomePage = memo(function HomePage({ collapse, lock, vpos, pagerPos,
   // What the memoised children below are handed stays the same between renders, so a render of the shell passes them by.
   // Window position of the header row's top, for things that grow out of it.
   const headerTop = useCallback(() => insets.top + BRAND - scrollY.get(), [insets.top, scrollY]);
-  const ringPressed = useCallback(() => {
-    const p = Math.min(1, pull.get() / REVIEW.row);
-    openInsights(REVIEW.ring.x + (slotX(0) - REVIEW.ring.x) * p, headerTop() + REVIEW.ring.y + (REVIEW.circleY - REVIEW.ring.y) * p);
-  }, [pull, headerTop]);
-  const stickyRingPressed = useCallback(() => openInsights(home.layout.sideInset + 17, insets.top + 25), [insets.top]);
+  const goHealth = useCallback(() => onPage(PAGE.health), [onPage]);
   const reviewAction = useCallback((a: string) => { if (a === 'review') openRow(); }, [openRow]);
   const goTimeline = useCallback(() => { haptic.tap(); onPage(PAGE.timeline); }, [onPage]);
   const closeCard = useCallback(() => setCard(null), []);
@@ -273,7 +268,7 @@ export const HomePage = memo(function HomePage({ collapse, lock, vpos, pagerPos,
           hasQueue={hasQueue}
           open={rowOpen}
           onOpen={setCard}
-          onRingPress={ringPressed}
+          onRingPress={goHealth}
           onReviewAction={reviewAction}
         />
 
@@ -293,7 +288,7 @@ export const HomePage = memo(function HomePage({ collapse, lock, vpos, pagerPos,
       </Animated.ScrollView>
 
       <Animated.View pointerEvents={stuck ? 'auto' : 'none'} style={[styles.sticky, { paddingTop: insets.top + 8 }, sticky]}>
-        <HomeGauge size={34} onPress={stickyRingPressed} />
+        <HomeGauge size={34} onPress={goHealth} />
         <StickyDate />
         <Press accessibilityRole="button" accessibilityLabel="You" hitSlop={6} onPress={openProfile} style={styles.miniAvatar}>
           <Avatar style={styles.miniAvatarText} size={15} />

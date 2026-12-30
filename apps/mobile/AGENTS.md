@@ -12,7 +12,7 @@ This app is on **Expo SDK 58, React Native 0.88, Reanimated 4, Gesture Handler 3
 Before using any Expo/RN API, check the installed types in `node_modules` or the versioned docs at `https://docs.expo.dev/versions/v58.0.0/`.
 
 ## Structure
-- Navigation: `/` is a pager (Home brief, Day timeline, Health) with named tabs, search and one shared FAB. Readiness opens `/insights`, profile opens `/you`. `/feed`, `/focus/[id]`, `/task/[id]`, `/capture` are stacked on top.
+- Navigation: `/` is a pager (Home brief, Day timeline, Health) with named tabs, search and one shared FAB. The readiness ring opens Health, profile opens `/you`. `/feed`, `/focus/[id]`, `/task/[id]`, `/capture` are stacked on top.
 - The pager's pan fails on vertical movement; any nested gesture must fail on horizontal movement (`failOffsetX`) so the two never compete.
 - `src/app/`: routes only (Expo Router). No exports other than the default component.
 - `src/design/`: tokens, motion springs, primitives. Use them; no hard-coded colours or springs in screens.

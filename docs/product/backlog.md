@@ -1123,12 +1123,19 @@ A task whose planned time passed used to drop out of the plan: the planner only 
 - **Tested:** `day-review.test.ts`, `timeline.test.ts`, `activity.test.ts`, `store.test.ts`.
 - Not yet checked on the physical Android device.
 
+## PAR-179: The readiness ring opens Health (2026-12-30)
+Decided by Daniel: the ring on Home opens the Health tab, as in the prototype. The Insights sheet, which showed the same readings again over a blur of Home, is removed with its grow-from-the-ring animation.
+- The links on Profile and Next actions go to Health too. Search has one entry, Health, which still answers to "insights". An old `/insights` link lands on Health.
+- "See today in detail" and the reading pages (`/insights-today`, `/insight/…`) are unchanged.
+- **Tested:** `health-tab.test.ts`.
+- Device check needed on the Pixel: the ring to Health slides past the Timeline without a stutter; Profile and Next actions go to Health with no second Home behind it; back from Health goes to Home.
+- Not yet checked on the physical Android device.
+
 ## PAR-178: Health is its own tab (2026-12-30)
 Health was four screens deep: Home, profile, Health intelligence, Health Connect. It is now a main page beside the Timeline, and the main pages are named tabs (Home, Day, Health) with a round search button, in place of the Search pill that turned into dots.
 - **On it:** the rings, the week and every reading of Insights for the day Home and the Timeline show; one button for the next useful step (connect, then today's check-in); Health Connect and "Adapt to health signals"; and the existing "Capacity and baselines" page.
 - **Cost:** built on the first visit and kept. Its sky stops off screen, as on Home (PAR-174).
-- **Unchanged:** the readiness ring still opens Insights over Home. A sideways swipe on the Timeline still changes the day, so Health is reached from its tab; a swipe right on Health goes back to the Timeline.
-- **For Daniel to confirm:** in the prototype the ring opens Health. If it should here too, the Insights sheet and its growing ring can go.
+- **Unchanged:** a sideways swipe on the Timeline still changes the day, so Health is reached from its tab; a swipe right on Health goes back to the Timeline.
 - **Not ported yet:** the prototype's reading detail and night phases opening in place.
 - **Tested:** `health-tab.test.ts`.
 - Device check needed on the Pixel: the tabs clear the plus button at 360 pt wide and with large text; the thumb follows the finger; going from Home to Health does not stutter on the first visit; "Energy · simulated" sits clear of the tabs.
@@ -1160,7 +1167,7 @@ The chart under "When you slept" cut every night at 08:00, so a wake time of 09:
 The usual range is the spread of past nights, so a night 1h 48m under the usual could read "In your usual range" beside a loss of 22 points. A night `SHORT_NIGHT_MIN` (30 minutes) or more under the usual now says so: "1h 48m under your usual" on the Insights row, "1h 48m less than usual" on the Sleep page, "Below your usual" on the ring.
 - What counts as a night is unchanged: sleep that touches 22:00 to 08:00. Day sleep and naps are still left out of the chart, and never widen it.
 - Wording only. The capacity model, the points and the baselines are not touched.
-- **For Daniel to confirm:** 30 minutes as the line between "in range" and "under".
+- **Confirmed by Daniel (2026-12-30):** 30 minutes as the line between "in range" and "under".
 - Device check still needed on the Pixel: a night past 08:00 is whole, the last axis label is not cut at 360 pt wide, and the bands still line up with the bars.
 - Not yet checked on the physical Android device.
 
