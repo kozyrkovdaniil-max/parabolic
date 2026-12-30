@@ -1123,6 +1123,13 @@ A task whose planned time passed used to drop out of the plan: the planner only 
 - **Tested:** `day-review.test.ts`, `timeline.test.ts`, `activity.test.ts`, `store.test.ts`.
 - Not yet checked on the physical Android device.
 
+## PAR-174: The Timeline can go idle (2026-12-30)
+In a screen recording from the phone the Timeline drew about 110 frames a second while nothing on it moved. One cause is in the code: the sky's frame callback on Home (PAR-085) kept running while Home was off screen. It changed nothing there, but an active callback still asks for every refresh of the display.
+- **Now:** the callback is switched off when Home is fully off screen, in the background, and when another screen covers it. It starts again as soon as an edge of Home shows, and the glow is moved to the right place first, so it does not jump.
+- **Unchanged:** how the sky looks and drifts while it can be seen, and Reduce Motion.
+- **Tested:** `glow-idle.test.ts`.
+- Not yet checked on the physical Android device. To check: open Home, go to the Timeline, leave it still for ten seconds, and confirm the frame count stops rising (`adb shell dumpsys gfxinfo <package>`). Swipe slowly back to Home and look for any jump in the glow. If the count still rises, something else is drawing too.
+
 ## PAR-173: LiquidFab, one liquid button for adding and talking (2026-12-30)
 Daniel's `LiquidFab` replaces the plus, its dial and the walkie-talkie dock of PAR-172. Plan, wiring and changes to the component: `docs/PLAN_LIQUIDFAB.md`.
 - **Tap** opens the same actions, with "Add a task" on the pill. At most five, so nothing overflows. **Hold** talks: let go to send, slide left to cancel, slide up for hands-free.
