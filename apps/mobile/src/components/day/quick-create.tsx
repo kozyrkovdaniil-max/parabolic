@@ -3,6 +3,7 @@ import { StyleSheet, Text, TextInput, View, useWindowDimensions, type TextInputI
 import Animated, {
   FadeIn, FadeOut, useAnimatedKeyboard, useAnimatedReaction, useAnimatedStyle, useSharedValue, withSpring, type SharedValue,
 } from 'react-native-reanimated';
+import { Unstretched, useUnscale } from './pinch-scale';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { BottomSheet } from '@swmansion/react-native-bottom-sheet';
 import { scheduleOnRN } from 'react-native-worklets';
@@ -111,8 +112,9 @@ export function DraftBlock({ draft, dayMin, zoomSV, laidZoomSV, ctl, tz, onChang
     const k = PER_MIN * layoutZoom.get();
     return { top: startMin * k, height: Math.max(HANDLE * 2, (endMin - startMin) * k) };
   });
-  const startLabel = useAnimatedStyle(() => ({ transform: [{ translateY: startMin * PER_MIN * layoutZoom.get() - 10 }] }));
-  const endLabel = useAnimatedStyle(() => ({ transform: [{ translateY: endMin * PER_MIN * layoutZoom.get() - 10 }] }));
+  const unscale = useUnscale();
+  const startLabel = useAnimatedStyle(() => ({ transform: [{ translateY: startMin * PER_MIN * layoutZoom.get() - 10 }, { scaleY: unscale?.get() ?? 1 }] }));
+  const endLabel = useAnimatedStyle(() => ({ transform: [{ translateY: endMin * PER_MIN * layoutZoom.get() - 10 }, { scaleY: unscale?.get() ?? 1 }] }));
   const from = formatHM(draftStart(shown), tz);
   const to = formatHM(draftEnd(shown), tz);
   const nudge = (edge: DraftEdge, min: number) => { haptic.tick(); const next = adjustDraft(draft, edge, min, dayMin); if (next !== draft) onChange(next); };
@@ -134,8 +136,10 @@ export function DraftBlock({ draft, dayMin, zoomSV, laidZoomSV, ctl, tz, onChang
               if (a === 'later' || a === 'earlier') nudge('move', a === 'later' ? DRAG_SNAP_MIN : -DRAG_SNAP_MIN);
               else nudge('end', a === 'longer' ? DRAG_SNAP_MIN : -DRAG_SNAP_MIN);
             }}>
-            <Text numberOfLines={1} style={[compact ? styles.titleSm : styles.title, !draft.title.trim() && styles.untitled]}>{draft.title.trim() || '(No title)'}</Text>
-            {compact && <Text numberOfLines={2} style={styles.timesSm}>{from}–{to}</Text>}
+            <Unstretched>
+              <Text numberOfLines={1} style={[compact ? styles.titleSm : styles.title, !draft.title.trim() && styles.untitled]}>{draft.title.trim() || '(No title)'}</Text>
+              {compact && <Text numberOfLines={2} style={styles.timesSm}>{from}–{to}</Text>}
+            </Unstretched>
           </Press>
         </GestureDetector>
         <GestureDetector gesture={top}>

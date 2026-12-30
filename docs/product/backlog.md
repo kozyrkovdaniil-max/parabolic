@@ -1123,6 +1123,14 @@ A task whose planned time passed used to drop out of the plan: the planner only 
 - **Tested:** `day-review.test.ts`, `timeline.test.ts`, `activity.test.ts`, `store.test.ts`.
 - Not yet checked on the physical Android device.
 
+## PAR-176: Pinching the hours no longer squashes the text
+A pinch already stretched the whole grid with one transform instead of laying it out on every frame, but everything in it stretched too: titles, hour labels, the now line, markers. Each of those now scales the other way by the same amount (`components/day/pinch-scale.tsx`), in the Day, 3-day and week views and on a draft. A title in a tall block stays at its top edge; in an ordinary block it stays centred.
+- Still one layout when the fingers lift, and no React render while they move.
+- Not changed: a block's rounded corners still stretch slightly until the fingers lift, because React Native has no separate horizontal and vertical radius.
+- More views now get a new transform on each frame of a pinch (every hour row and block on the current day; before, two views). None of them is laid out again, but the cost on the phone is not measured.
+- Device check needed on the Pixel, in a release build: pinch slowly and quickly in the Day and week views; text keeps its shape; nothing jumps as the fingers lift; it is no slower than before.
+- Not yet checked on the physical Android device.
+
 ## PAR-175: Sleep shows the whole night, and a short night is called short
 The chart under "When you slept" cut every night at 08:00, so a wake time of 09:22 ran off the edge. Its axis now fits the 14 nights: 22:00 to 08:00 at least, widened to the hour past the earliest bedtime and the latest wake time, and never past 20:00 to 14:00.
 

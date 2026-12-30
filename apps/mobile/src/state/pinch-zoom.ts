@@ -31,3 +31,18 @@ export function pinchScaleY(live: number, laid: number): number {
   'worklet';
   return live / Math.max(0.001, laid);
 }
+
+/** The scale that cancels `pinchScaleY`, so text inside the stretched grid keeps its own shape. */
+export function pinchUnscale(live: number, laid: number): number {
+  'worklet';
+  return laid / Math.max(0.001, live);
+}
+
+/**
+ * Where text sits in its block during a pinch. In a tall block it hangs from the top edge, and in an ordinary one it stays
+ * centred. A scale runs about the centre, so the top case also moves by half of the height it lost.
+ */
+export function pinchTextTransform(unscale: number, height: number, fromTop: boolean): [{ translateY: number }, { scaleY: number }] {
+  'worklet';
+  return [{ translateY: fromTop ? (height / 2) * (unscale - 1) : 0 }, { scaleY: unscale }];
+}
