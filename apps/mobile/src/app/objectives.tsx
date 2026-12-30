@@ -22,7 +22,6 @@ export default function ObjectivesScreen() {
   const input = useEngineInput();
   const projects = useStore(s => s.projects);
   const milestones = useStore(s => s.milestones);
-  const planProposals = useStore(s => s.planProposals);
   const addProject = useStore(s => s.addProject);
   const [adding, setAdding] = useState(false);
   const tz = input.settings.timeZone;
@@ -48,7 +47,7 @@ export default function ObjectivesScreen() {
       {adding ? (
         <Card><ObjectiveName action="Add objective" onSave={addProject} onDone={() => setAdding(false)} /></Card>
       ) : <Button kind="secondary" icon="plus" label="Add an objective" onPress={() => setAdding(true)} />}
-      {list.map((s, i) => <Objective key={s.project.id} s={s} goals={goalsFor(s.project.id, { milestones, tasks: input.tasks, planProposals }, input.now, tz)} dropped={droppedGoals(s.project.id, milestones)} hue={projectHue[s.project.id] ?? FALLBACK[i % FALLBACK.length] ?? paper.color.accentCobalt} />)}
+      {list.map((s, i) => <Objective key={s.project.id} s={s} goals={goalsFor(s.project.id, { milestones, tasks: input.tasks }, input.now, tz)} dropped={droppedGoals(s.project.id, milestones)} hue={projectHue[s.project.id] ?? FALLBACK[i % FALLBACK.length] ?? paper.color.accentCobalt} />)}
       {list.length > 0 && <Text style={styles.note}>Progress counts finished tasks, not time spent.</Text>}
     </Screen>
   );

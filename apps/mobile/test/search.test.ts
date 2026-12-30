@@ -137,8 +137,8 @@ describe('searchAll', () => {
     expect(searchAll('portfolio', 'goals', d).map(h => h.id)).toEqual(['m:open', 'm:met']);
   });
 
-  it('finds the assistant and the weather city in settings by name', () => {
-    expect(searchAll('hermes', 'settings', data)).toEqual([expect.objectContaining({ title: 'Assistant', target: { kind: 'route', href: '/assistant' } })]);
+  it('finds the weather city in settings by name, and no assistant', () => {
+    expect(searchAll('hermes', 'settings', data)).toEqual([]);
     expect(searchAll('city', 'settings', data)).toEqual([expect.objectContaining({ title: 'Weather city', target: { kind: 'route', href: '/weather-city' } })]);
   });
 });

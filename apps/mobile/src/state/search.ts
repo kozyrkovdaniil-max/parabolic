@@ -63,7 +63,6 @@ export const SETTINGS: SettingItem[] = [
   ] : []),
   { title: 'Adapt to health signals', subtitle: 'Health intelligence', keywords: 'wearable sleep hrv', href: '/health' },
   { title: 'Replay setup', subtitle: 'Settings', keywords: 'onboarding intro welcome', href: '/settings' },
-  { title: 'Assistant', subtitle: 'Profile → Assistant', keywords: 'hermes agent', href: '/assistant' },
   { title: 'Weather city', subtitle: 'Home → Weather', keywords: 'weather location forecast', href: '/weather-city' },
 ];
 

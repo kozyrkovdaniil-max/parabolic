@@ -1123,6 +1123,16 @@ A task whose planned time passed used to drop out of the plan: the planner only 
 - **Tested:** `day-review.test.ts`, `timeline.test.ts`, `activity.test.ts`, `store.test.ts`.
 - Not yet checked on the physical Android device.
 
+## PAR-180: Hermes and the assistant connection are removed (2026-12-30)
+Decided by Daniel. The app could connect to Hermes (or another server) and ask it for a plan for a goal. That connection, its settings screen, the plan-approval sheet, the monthly spend limit and `packages/agent` are gone.
+- **Kept:** goals, their tasks, "Done when", and confirming a goal. Add a goal's tasks with "Add a task".
+- **A phone that had an assistant connected:** its address and key are deleted from secure storage at the next launch.
+- **Plans drafted earlier** stay in the database and in the export, but nothing shows them. Tasks from an approved plan are ordinary tasks and stay.
+- **Nothing leaves the phone for an assistant any more,** so rule 7 in `AGENTS.md` loses its exception. ADRs 0006, 0007, 0008 and 0011 are marked withdrawn.
+- Not to be confused with the Hermes JavaScript engine that React Native runs on. That stays; the app needs it.
+- **Tested:** `goal-actions.test.ts`, `goals.test.ts`.
+- Not yet checked on the physical Android device.
+
 ## PAR-179: The readiness ring opens Health (2026-12-30)
 Decided by Daniel: the ring on Home opens the Health tab, as in the prototype. The Insights sheet, which showed the same readings again over a blur of Home, is removed with its grow-from-the-ring animation.
 - The links on Profile and Next actions go to Health too. Search has one entry, Health, which still answers to "insights". An old `/insights` link lands on Health.

@@ -4,13 +4,10 @@
  * `storage` is `blocked` and the root layout shows only that.
  */
 import { useEffect } from 'react';
-import { secureVault } from '@/assistant/vault';
 import { keepWeatherPlace, openStorage, type Persistence } from '@/state/persistence';
-import { disconnectAssistant } from '@/state/plan-connection';
-import { useAssistant } from '@/state/assistant';
 import { useStore } from '@/state/store';
 import { useWeather } from '@/state/weather';
-import { openEncryptedDatabase } from './encrypted-db';
+import { forgetAssistantKey, openEncryptedDatabase } from './encrypted-db';
 
 let active: Persistence | null = null;
 let detach: (() => void) | undefined;
@@ -18,13 +15,10 @@ let detach: (() => void) | undefined;
 let attempt = 0;
 
 /**
- * Deletes everything Parabolic keeps: the connected assistant's address and key, the database, the store and the
- * weather city. Refuses while the database is not open, rather than say data is gone that is still on disk.
+ * Deletes everything Parabolic keeps: the database, the store and the weather city. Refuses while the database is not open, rather than say data is gone that is still on disk.
  */
 export async function deleteAllData(): Promise<void> {
   if (!active) throw new Error('The database is not open.');
-  // The assistant's address and key go first, with any request in flight, so nothing can be sent after this point.
-  await disconnectAssistant(secureVault);
   await active.wipe();
   await useWeather.getState().setPlace(null);
 }
@@ -48,10 +42,9 @@ export function retryStorage(): void {
 }
 
 export function useStorage(): void {
-  // The connected assistant's address and key come from secure storage, not the database.
-  useEffect(() => { void useAssistant.getState().load(secureVault); }, []);
   useEffect(() => {
     void start();
+    void forgetAssistantKey();
     return () => { attempt++; detach?.(); detach = undefined; active = null; };
   }, []);
 }

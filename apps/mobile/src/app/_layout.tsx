@@ -115,9 +115,7 @@ export default function RootLayout() {
           <Stack.Screen name="health-connect" />
           <Stack.Screen name="objectives" />
           <Stack.Screen name="goal/[id]" />
-          <Stack.Screen name="assistant" />
           <Stack.Screen name="goal-new" options={sheetModal} />
-          <Stack.Screen name="plan/[id]" options={sheetModal} />
           <Stack.Screen name="deadline-conflict" options={sheetModal} />
           <Stack.Screen name="task-done" options={sheetModal} />
           <Stack.Screen name="day-review" options={sheetModal} />

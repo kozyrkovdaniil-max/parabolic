@@ -1,5 +1,6 @@
 # 0006: Hand briefs to outside assistants through one contract
 
+- **Withdrawn 2026-12-30 (PAR-180), decided by Daniel:** the app no longer connects to any assistant. Kept as history.
 - Status: Proposed (draft, needs human review: AGENTS.md lists `docs/decisions/`, `packages/shared/src/contracts.ts`, consent flows and new dependencies)
 - Date: 2026-11-03
 - See also: ADR 0007 (2026-11-10) adds a separate, stateless `ModelProvider` port for planning and keeps every rule below. This hand-off contract stays a draft for delegated work, Hermes first.
