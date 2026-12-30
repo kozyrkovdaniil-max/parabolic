@@ -1123,6 +1123,18 @@ A task whose planned time passed used to drop out of the plan: the planner only 
 - **Tested:** `day-review.test.ts`, `timeline.test.ts`, `activity.test.ts`, `store.test.ts`.
 - Not yet checked on the physical Android device.
 
+## PAR-177: The energy curve fills the day, and "Add at" (2026-12-30)
+The curve was a strip 58 pt wide behind the hour labels. It now reaches out from the rail behind the blocks, up to 74% of the space there, with Peak, Dip and Second wind named on it. "Add at 16:45" under the header opens a draft on the free hour with the most energy.
+- **Memory:** `react-native-svg` on Android keeps a bitmap as big as the view: about 35 MB a page for this width at 3.2x zoom (worked out, not measured). The curve is about 60 plain views with a gradient each instead (`components/day/energy-shape.ts`), so it holds no bitmap at any zoom. The old strip's full-height SVG is gone too.
+- **Pinch:** the slices stretch with the grid, like the hours; the names use the counter-scale of PAR-176. One layout when the fingers lift.
+- **"Add at"** reads the plan's own open time, so it never covers an event, a planned task or a buffer. It starts on a quarter hour, and nothing is added until Save. Past days, and days with no free hour or no plan, show no button.
+- **Names:** the first dip after the peak and the first rise after that dip. Other turning points (end of sleep inertia, wind-down) keep their dot in the gutter.
+- **Different from the prototype:** the fill is one flat tint, not brighter towards the edge, because slices at different angles would show seams.
+- Follow-up: `energyColor` and `energyGradientStops` in `energy-tint.ts` are no longer used by the app and can go.
+- **Tested:** `energy-wave.test.ts`.
+- Device check needed on the Pixel, in a release build: no hairlines between slices at rest or during a pinch; the line is smooth at 3.2x; block text stays readable over the curve; "Add at" does not get in the way at the top of the day; memory while paging days at 3.2x (`adb shell dumpsys meminfo <package>`).
+- Not yet checked on the physical Android device.
+
 ## PAR-176: Pinching the hours no longer squashes the text
 A pinch already stretched the whole grid with one transform instead of laying it out on every frame, but everything in it stretched too: titles, hour labels, the now line, markers. Each of those now scales the other way by the same amount (`components/day/pinch-scale.tsx`), in the Day, 3-day and week views and on a draft. A title in a tall block stays at its top edge; in an ordinary block it stays centred.
 - Still one layout when the fingers lift, and no React render while they move.
