@@ -102,7 +102,6 @@ export default function RootLayout() {
           <Stack.Screen name="insights-today" />
           <Stack.Screen name="insight/[metric]" />
           <Stack.Screen name="insight/estimate-check" />
-          <Stack.Screen name="insight/night" />
           <Stack.Screen name="insight/links/index" />
           <Stack.Screen name="insight/links/[id]" />
           <Stack.Screen name="you" />

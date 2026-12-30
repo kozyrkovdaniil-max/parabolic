@@ -5,7 +5,7 @@
  */
 import { MIN_BASELINE_DAYS, averageCycleMin, sleepCycles, sleepNights } from '@parabolic/scheduler';
 import {
-  MINUTE, dayDiff, formatDuration, formatHM,
+  MINUTE, dayDiff, formatHM,
   type HealthSample, type Instant, type NightDetail, type NightRead, type SleepSegment, type SleepStage, type SleepStageMinutes, type TimeRange,
 } from '@parabolic/shared';
 import { usualRange, type ReasonPart } from './insights';
@@ -211,13 +211,6 @@ export function readoutAt(detail: NightDetail, t: Instant): { stage: SleepStage;
     cycle: cycleIndex(sleepCycles(detail.segments), t),
     bpm: near && Math.abs(near.at - t) <= NEAR_MEAN_MS ? near.bpm : null,
   };
-}
-
-/** "4 cycles" for the row on the Sleep page, or null when there is no night to open. */
-export function nightDeeper(samples: HealthSample[], now: Instant, tz: string): { value: string } | null {
-  const last = storedNights(samples, now, tz).find(n => n.day === 0)?.sample;
-  if (!last) return null;
-  return { value: last.cycles != null ? `${last.cycles} ${last.cycles === 1 ? 'cycle' : 'cycles'}` : formatDuration(last.value) };
 }
 
 export type NightDetailState = { state: 'loading' | 'ok' | 'unavailable' | 'none'; detail: NightDetail | null };

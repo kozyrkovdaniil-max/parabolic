@@ -1,13 +1,11 @@
 import { useCallback, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { formatDuration, formatHM } from '@parabolic/shared';
-import { Screen } from '@/components/screen';
 import { Press } from '@/components/press';
 import { DividedBar, NightChart, PhaseRange, SessionBar, type NightHeld } from '@/components/insights/night-chart';
 import { ChartLegend } from '@/components/insights/parts/chart-legend';
 import { ChartOrList } from '@/components/insights/parts/chart-or-list';
 import { PhaseSheet } from '@/components/insights/phase-sheet';
-import { Verdict } from '@/components/insights/parts/verdict';
 import { WorkingRow } from '@/components/insights/parts/working-row';
 import { useNightDetail } from '@/components/insights/use-night-detail';
 import { haptic } from '@/design/motion';
@@ -47,27 +45,23 @@ function NightList({ page }: { page: NightPage }) {
   );
 }
 
-/** The night breakdown: cycles, phases in order, heart rate on the same axis, and each phase against your own range. */
-export default function NightScreen() {
+/**
+ * Last night opened up, inside the Sleep page (PAR-183): cycles, phases in order, heart rate on the same axis, and each
+ * phase against your own range. The night's detail is read only while this is on screen.
+ */
+export function NightBreakdown() {
   const samples = useStore(s => s.samples);
   const now = useStore(s => s.now);
   const tz = useStore(s => s.settings.timeZone);
-  const adapt = useStore(s => s.settings.adaptToHealth);
   const range = useMemo(() => lastNightRange(samples, now, tz), [samples, now, tz]);
-  const { state, detail, retry } = useNightDetail(adapt ? range : null);
+  const { state, detail, retry } = useNightDetail(range);
   const page = useMemo(() => nightPage({ samples, now, tz, detail }), [samples, now, tz, detail]);
   const [held, setHeld] = useState<NightHeld | null>(null);
   const [guide, setGuide] = useState<GuidePhase | null>(null);
   const onHold = useCallback((h: NightHeld | null) => setHeld(h), []);
 
-  if (!adapt) return <Screen title="Night"><Text style={styles.off}>Health signals are off in Settings, so nothing is read or shown here.</Text></Screen>;
-
   const failed = state === 'unavailable';
-  const label = 'Sleep phases, last night';
-  const unit = page.cycles != null ? `${page.cycles === 1 ? 'cycle' : 'cycles'}${page.usualCycles != null ? `, usually ${page.usualCycles}` : ''}` : undefined;
-  const big = failed || page.cycles == null
-    ? (page.asleepMin != null ? { value: formatDuration(page.asleepMin) } : { statement: 'No reading' })
-    : { value: String(page.cycles), ...(unit ? { unit } : {}) };
+  const cycles = page.cycles == null || failed ? null : `${page.cycles} ${page.cycles === 1 ? 'cycle' : 'cycles'}${page.usualCycles != null ? `, usually ${page.usualCycles}` : ''}. `;
   const reason = failed && range ? UNAVAILABLE_REASON : page.verdict;
   const heldTitle = held ? `${formatHM(held.t, tz)}, ${PHASE_LABEL[held.stage]}` : 'Through the night';
   const heldReadout = held ? `Cycle ${held.cycle}${held.bpm != null ? ` · ${Math.round(held.bpm)} bpm` : ''}` : '';
@@ -76,8 +70,11 @@ export default function NightScreen() {
     : null;
 
   return (
-    <Screen title="">
-      <Verdict label={label} {...big} reason={reason} />
+    <View style={styles.page}>
+      <Text style={styles.reason}>
+        {cycles && <Text style={styles.strong}>{cycles}</Text>}
+        {reason.map((r, i) => <Text key={i} style={r.strong && styles.strong}>{r.text}</Text>)}
+      </Text>
       {failed && range ? (
         <Press to={0.96} accessibilityRole="button" accessibilityLabel="Try again" onPress={() => { haptic.tap(); retry(); }} style={styles.retry}>
           <Text style={styles.retryText}>Try again</Text>
@@ -140,7 +137,7 @@ export default function NightScreen() {
 
       <PhaseSheet phase={guide} minutes={guide ? page.phases.find(p => p.key === guide)?.minutes ?? 0 : 0} onClose={() => setGuide(null)} />
       {range ? <Text style={styles.foot}>{failed ? FOOT_UNAVAILABLE : page.foot}</Text> : null}
-    </Screen>
+    </View>
   );
 }
 
@@ -149,7 +146,9 @@ const styles = StyleSheet.create({
   headRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' },
   heading: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 22, fontWeight: '700' },
   note: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 16, fontVariant: ['tabular-nums'] },
-  off: { color: paper.color.textSecondary, fontSize: 20, lineHeight: 26 },
+  page: { gap: paper.space.xl },
+  reason: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 21 },
+  strong: { color: paper.color.textPrimary, fontWeight: '700' },
   foot: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 18 },
   retry: { alignSelf: 'flex-start', minHeight: 44, paddingHorizontal: 20, borderRadius: 999, backgroundColor: paper.color.fabFill, alignItems: 'center', justifyContent: 'center' },
   retryText: { color: paper.color.bg, fontSize: 15, lineHeight: 20, fontWeight: '700' },

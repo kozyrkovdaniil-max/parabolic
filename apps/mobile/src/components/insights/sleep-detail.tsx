@@ -4,22 +4,26 @@ import { router } from 'expo-router';
 import { capacityParts } from '@parabolic/scheduler';
 import { formatDuration, formatHM } from '@parabolic/shared';
 import { Screen } from '@/components/screen';
+import { NightBreakdown } from '@/components/insights/night-breakdown';
 import { NightWindowsChart } from '@/components/insights/night-windows-chart';
 import { ChartLegend } from '@/components/insights/parts/chart-legend';
 import { ChartOrList } from '@/components/insights/parts/chart-or-list';
 import { Verdict } from '@/components/insights/parts/verdict';
 import { WorkingRow } from '@/components/insights/parts/working-row';
+import { Segmented } from '@/design/primitives';
 import { paper } from '@/design/paper-tokens';
 import { useEngineInput } from '@/state/engine';
 import { sourceName } from '@/state/insights';
 import { NIGHTS_SHOWN, countedRows, hasAwakeTime, nightLabel, nightReadout, sleepPage, type SleepPage } from '@/state/insights-sleep';
 import { linksDeeper, linksPage } from '@/state/insights-links';
-import { nightDeeper } from '@/state/insights-night';
 import { useLinks } from '@/components/insights/use-links';
 import { useStore } from '@/state/store';
 
 /** Screens reached from the Sleep page. With none, the heading stays hidden. */
 export interface DeeperRow { key: string; title: string; value: string; route: string; detail?: string }
+
+type SleepView = 'nights' | 'last';
+const VIEWS: { value: SleepView; label: string }[] = [{ value: 'nights', label: `${NIGHTS_SHOWN} nights` }, { value: 'last', label: 'Last night' }];
 
 /** Sleep in detail: last night against your usual times, what it did to today, and what is only being watched. */
 export function SleepDetail() {
@@ -38,9 +42,9 @@ export function SleepDetail() {
   const { results: links } = useLinks();
   const deeper = useMemo<DeeperRow[]>(() => {
     const d = linksDeeper(linksPage(links));
-    const night = nightDeeper(samples, now, tz);
-    return [...(night ? [{ key: 'night', title: 'Night breakdown', value: night.value, route: '/insight/night' }] : []), { key: 'links', title: 'What goes with your sleep', value: d.value, route: '/insight/links', ...(d.detail ? { detail: d.detail } : {}) }];
-  }, [links, samples, now, tz]);
+    return [{ key: 'links', title: 'What goes with your sleep', value: d.value, route: '/insight/links', ...(d.detail ? { detail: d.detail } : {}) }];
+  }, [links]);
+  const [view, setView] = useState<SleepView>('nights');
   const [held, setHeld] = useState<number | null>(null);
   const onHold = useCallback((i: number | null) => setHeld(i), []);
   const source = useMemo(() => {
@@ -56,7 +60,8 @@ export function SleepDetail() {
   return (
     <Screen title="Sleep">
       <Verdict label="Sleep, last night" {...(last ? { value: formatDuration(last.asleepMin) } : { statement: 'No reading' })} reason={page.verdict} />
-      <View style={styles.block}>
+      {last && <Segmented label="Which nights to show" value={view} options={VIEWS} onChange={v => { setHeld(null); setView(v); }} />}
+      {last && view === 'last' ? <NightBreakdown /> : <View style={styles.block}>
         <ChartOrList
           title={held != null ? nightLabel(held - (NIGHTS_SHOWN - 1), now, tz) : 'When you slept'}
           hint="hold to read"
@@ -79,7 +84,7 @@ export function SleepDetail() {
             <WorkingRow key={i} title={nightLabel(i - (NIGHTS_SHOWN - 1), now, tz)} detail={n ? `${hasAwakeTime(n) ? 'In bed ' : ''}${formatHM(n.onset, tz)} to ${formatHM(n.wake, tz)}` : 'Counted as neutral'} value={n ? formatDuration(n.asleepMin) : 'No reading'} />
           )).reverse()}</View>}
         />
-      </View>
+      </View>}
       <View style={styles.block}>
         <Text style={styles.heading} accessibilityRole="header">Counted today</Text>
         {countedRows(breakdown).map(r => <WorkingRow key={r.title} title={r.title} {...(r.detail ? { detail: r.detail } : {})} value={r.value} />)}
