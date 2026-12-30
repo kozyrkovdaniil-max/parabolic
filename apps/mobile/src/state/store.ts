@@ -3,7 +3,6 @@
  * to the encrypted database, so actions stay synchronous and persistence lives in one place.
  */
 import { create } from 'zustand';
-import { DEFAULT_MONTHLY_LIMIT_USD } from '@parabolic/agent';
 import type { Scenario } from '@parabolic/fixtures';
 import {
   NEUTRAL_BIAS, applySession, constantCapacity, decide, decideDeadlineConflict, placementConflicts, slotAt,
@@ -14,7 +13,7 @@ import { recordCheckIn, type CheckInInput } from './check-in';
 import { missedTasks } from './day-review';
 import { demoSource } from './demo';
 import { deviceTimeZone } from './device-time-zone';
-import { agentSlice, recordSessionVerification, type AgentActions } from './agent';
+import { goalSlice, recordSessionVerification, type GoalActions } from './goal-actions';
 import { buildOnboarding, newProjectId } from './onboarding';
 import { stem, timesAfter, withNextOccurrence, type RepeatTimes } from './repeat';
 import { applyEdit, editProblem, withoutTask, type TaskEdit } from './task-edit';
@@ -57,7 +56,7 @@ export interface Data {
   reports: SubjectiveReport[];
   /** One derived estimate record per day (PAR-120). Never written in demo mode. */
   estimateDays: EstimateDay[];
-  /** Goals, the plan proposals made for them and the agent audit log (PAR-136). Empty in the demo world. */
+  /** Goals and the log of what was confirmed. `planProposals` holds drafts from before PAR-180: kept and exported, never shown. */
   milestones: Milestone[];
   planProposals: PlanProposal[];
   agentEvents: AgentEvent[];
@@ -187,11 +186,6 @@ interface Actions {
   connectHealth(at: Instant): void;
   /** Revokes that consent: the readings are dropped and health signals turn off. */
   disconnectHealth(at: Instant): void;
-  /** Records consent to send goal text to the connected assistant (PAR-139). Revoking keeps the record, with its date. */
-  grantAssistantConsent(consent: Consent): void;
-  revokeAssistantConsent(at: Instant): void;
-  /** Monthly estimated spend cap in USD (PAR-140); null turns the limit off. */
-  setAssistantMonthlyLimit(limitUsd: number | null): void;
   /** Replaces the health readings with a fresh read. Ignored in demo mode or without consent. */
   setHealthSamples(samples: HealthSample[]): void;
   /** Replaces the device calendar's events with a fresh read. Ignored in demo mode; time blocks made in Parabolic stay. */
@@ -212,7 +206,7 @@ export type Storage = 'loading' | 'encrypted' | 'memory' | 'blocked';
 export type StorageProblem = 'open' | 'newer' | 'unencrypted';
 
 /** Kept out of `Data` so `reset()` (demo data) never sends the user back through onboarding. */
-export type AppStore = Data & Actions & AgentActions & {
+export type AppStore = Data & Actions & GoalActions & {
   storage: Storage;
   storageProblem: StorageProblem | null;
   /** Stored rows that could not be read. They stay in the database and are not shown. Not saved. */
@@ -238,10 +232,6 @@ export type AppStore = Data & Actions & AgentActions & {
   voiceLang: VoiceLang | null;
   /** Consent to read health data, kept with its version; revoking keeps the record with `revokedAt`. */
   healthConsent: Consent | null;
-  /** Consent to send goal text to the one connected assistant; its address and key are in secure storage, not here. */
-  assistantConsent: Consent | null;
-  /** Monthly estimated spend limit in USD for the connected assistant (PAR-140); null means no limit. */
-  assistantMonthlyLimitUsd: number | null;
   onboarded: boolean; timelineView: TimelineView; showEnergy: boolean; chartHoldSeen: boolean; recentSearches: string[]; requestedPage: PageIndex | null };
 
 /** A first launch: nothing planned, nothing recorded, health signals off until a source is connected. */
@@ -317,8 +307,6 @@ export const useStore = create<AppStore>()((set, get) => ({
   foregroundAt: 0,
   calendarIds: null,
   healthConsent: null,
-  assistantConsent: null,
-  assistantMonthlyLimitUsd: DEFAULT_MONTHLY_LIMIT_USD,
   name: '',
   voiceLang: null,
   onboarded: false,
@@ -327,7 +315,7 @@ export const useStore = create<AppStore>()((set, get) => ({
   chartHoldSeen: false,
   recentSearches: [],
   requestedPage: null,
-  ...agentSlice(set, get),
+  ...goalSlice(set, get),
 
   complete(id) {
     const prev = get().tasks;
@@ -754,8 +742,6 @@ export const useStore = create<AppStore>()((set, get) => ({
       onboarded: true,
     }));
     const { events, ...rest } = data;
-    // A plan on its way answers a goal that is being replaced.
-    get().closePlanRequests();
     // The open session belonged to what is being replaced.
     // Health adapts the plan only with this phone's consent.
     put({ ...rest, repeatTimes: {} }, events, null, data.settings.adaptToHealth && connected(s.healthConsent));
@@ -776,8 +762,7 @@ export const useStore = create<AppStore>()((set, get) => ({
     set({ voiceLang });
   },
   wipe() {
-    get().closePlanRequests();
-    set({ ...empty(), healthReadAt: null, calendarReadAt: null, calendarLoadedAt: null, calendarIds: null, healthConsent: null, assistantConsent: null, assistantMonthlyLimitUsd: DEFAULT_MONTHLY_LIMIT_USD, name: '', voiceLang: null, weatherPlace: null, unreadable: 0, importUndo: null, onboarded: false, timelineView: 'day', showEnergy: true, chartHoldSeen: false, recentSearches: [], requestedPage: null });
+    set({ ...empty(), healthReadAt: null, calendarReadAt: null, calendarLoadedAt: null, calendarIds: null, healthConsent: null, name: '', voiceLang: null, weatherPlace: null, unreadable: 0, importUndo: null, onboarded: false, timelineView: 'day', showEnergy: true, chartHoldSeen: false, recentSearches: [], requestedPage: null });
   },
   setCalendarIds(ids) {
     set({ calendarIds: [...new Set(ids)], skipped: [] });
@@ -787,17 +772,6 @@ export const useStore = create<AppStore>()((set, get) => ({
       healthConsent: { permission: HEALTH_PERMISSION, purpose: HEALTH_PURPOSE, version: HEALTH_CONSENT_VERSION, grantedAt: at },
       settings: { ...s.settings, adaptToHealth: true }, skipped: [],
     }));
-  },
-  grantAssistantConsent(consent) {
-    set({ assistantConsent: consent });
-  },
-  revokeAssistantConsent(at) {
-    set(s => ({ assistantConsent: s.assistantConsent && s.assistantConsent.revokedAt == null ? { ...s.assistantConsent, revokedAt: at } : s.assistantConsent }));
-  },
-  setAssistantMonthlyLimit(limitUsd) {
-    if (limitUsd === null) { set({ assistantMonthlyLimitUsd: null }); return; }
-    if (!Number.isFinite(limitUsd) || limitUsd <= 0) return;
-    set({ assistantMonthlyLimitUsd: Math.round(limitUsd * 100) / 100 });
   },
   disconnectHealth(at) {
     set(s => ({

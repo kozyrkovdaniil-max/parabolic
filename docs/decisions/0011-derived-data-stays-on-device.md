@@ -1,5 +1,6 @@
 # 0011: Health data and engine results stay on the phone, except to a server the person owns and has approved for it
 
+- **Withdrawn 2026-12-30 (PAR-180), decided by Daniel:** no server receives anything from the app, so the exception for a person’s own server is gone from rule 7. Kept as history.
 - Status: Accepted. Decision D2, made by Daniel on 2026-11-17. This wording, the rule 7 sentence and the consent text still need his read before merge (`docs/decisions/` and consent flows need human review).
 - Date: 2026-11-17
 - Narrows and makes testable: rule 7 in `AGENTS.md`, ADR 0006, ADR 0007 point 5.

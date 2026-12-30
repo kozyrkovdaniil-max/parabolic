@@ -115,13 +115,13 @@ const FirstTask = memo(function FirstTask() {
 
 /** What happened today, and what needs an answer. */
 export const HomeActivity = memo(function HomeActivity() {
-  const { now, tz, events, tasks, sessions, recs, reports, milestones, planProposals } = useStore(useShallow(s => ({
+  const { now, tz, events, tasks, sessions, recs, reports, milestones } = useStore(useShallow(s => ({
     now: s.now, tz: s.settings.timeZone, events: s.events, tasks: s.tasks, sessions: s.sessions, recs: s.recommendations, reports: s.reports,
-    milestones: s.milestones, planProposals: s.planProposals,
+    milestones: s.milestones,
   })));
   const rain = useRain();
   const pending = usePendingAdjustments();
-  const goals = useMemo(() => goalsNeedingYou({ milestones, tasks, planProposals }, now, tz), [milestones, tasks, planProposals, now, tz]);
+  const goals = useMemo(() => goalsNeedingYou({ milestones, tasks }, now, tz), [milestones, tasks, now, tz]);
   const conflict = useDeadlineConflict();
   const deadline = useMemo(() => (conflict ? conflictRow(conflict, tasks) : null), [conflict, tasks]);
   const focusing = useFocusRow();

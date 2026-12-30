@@ -18,7 +18,7 @@ import { readRepeatTimes } from './repeat';
 import type { AppStore, StorageProblem } from './store';
 
 /** Settings-like values saved under their own key, compared by identity. */
-export const META_KEYS = ['settings', 'bias', 'lastProjectId', 'onboarded', 'calendarIds', 'healthConsent', 'assistantConsent', 'assistantMonthlyLimitUsd', 'lateAccepted', 'name', 'timelineView', 'showEnergy', 'chartHoldSeen', 'recentSearches', 'activeFocus', 'weatherPlace', 'repeatTimes', 'voiceLang'] as const;
+export const META_KEYS = ['settings', 'bias', 'lastProjectId', 'onboarded', 'calendarIds', 'healthConsent', 'lateAccepted', 'name', 'timelineView', 'showEnergy', 'chartHoldSeen', 'recentSearches', 'activeFocus', 'weatherPlace', 'repeatTimes', 'voiceLang'] as const;
 type MetaKey = (typeof META_KEYS)[number];
 export type Kept = Pick<AppStore, 'tasks' | 'sessions' | 'reports' | 'recommendations' | 'projects' | 'events' | 'estimateDays' | 'milestones' | 'planProposals' | 'agentEvents' | MetaKey>;
 
@@ -82,15 +82,8 @@ export async function load(db: SqlDriver): Promise<Loaded | null> {
     estimateDays: estimateDays.items, milestones: milestones.items, planProposals: planProposals.items, agentEvents: agentEvents.items,
     unreadable: read.reduce((n, r) => n + r.unreadable, bad?.n ?? 0),
   };
-  // An empty value (saved as null) is left out so the store keeps its own default, except a valid saved spend limit (null or > 0).
+  // An empty value (saved as null) is left out so the store keeps its own default.
   for (const k of META_KEYS) {
-    if (k === 'assistantMonthlyLimitUsd') {
-      const v = meta[k];
-      if (v === null || (typeof v === 'number' && Number.isFinite(v) && v > 0)) {
-        out.assistantMonthlyLimitUsd = v;
-      }
-      continue;
-    }
     // Null is set too, so reloading after a failed write does not keep a session or a city that was never saved.
     if (k === 'activeFocus') {
       out.activeFocus = readActiveFocus(meta[k]);
@@ -109,7 +102,7 @@ export async function load(db: SqlDriver): Promise<Loaded | null> {
       continue;
     }
     // Nothing saved means none, also after a failed write: a consent that was never saved must not stay in force.
-    if (k === 'healthConsent' || k === 'assistantConsent' || k === 'calendarIds') {
+    if (k === 'healthConsent' || k === 'calendarIds') {
       (out as unknown as Record<string, unknown>)[k] = meta[k] ?? null;
       continue;
     }

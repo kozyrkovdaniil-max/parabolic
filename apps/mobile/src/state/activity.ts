@@ -30,7 +30,7 @@ export function buildActivity(a: {
   events?: FixedEvent[];
   /** Self-reports; with none recorded today, a check-in prompt leads the list. Leave out to skip the prompt. */
   reports?: SubjectiveReport[];
-  /** Goals waiting on the person: a plan to approve, or a finished goal to confirm (see `goalsNeedingYou`). */
+  /** Goals waiting on the person: every task is done (see `goalsNeedingYou`). */
   goals?: { id: string; title: string; detail: string }[];
   /** Tasks that cannot all be done by their deadlines: one row that opens the question (see `conflictWords`). */
   deadline?: { title: string; detail: string } | null;

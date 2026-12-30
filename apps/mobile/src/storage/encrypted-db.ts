@@ -77,3 +77,8 @@ async function open(file: string, key: string): Promise<Openable> {
     throw e;
   }
 }
+
+/** Assistants were removed in PAR-180. A phone that had one connected still holds its address and key: delete them. */
+export async function forgetAssistantKey(): Promise<void> {
+  await SecureStore.deleteItemAsync('parabolic.assistant').catch(() => undefined); // tried again at the next launch
+}

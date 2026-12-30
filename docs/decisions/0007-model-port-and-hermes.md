@@ -1,5 +1,6 @@
 # 0007: Planning calls a model through a stateless port; Hermes on the person's own machine is the first provider
 
+- **Withdrawn 2026-12-30 (PAR-180), decided by Daniel:** the app no longer connects to any assistant. Kept as history.
 - Status: Accepted (decision approved by Daniel on 2026-11-10; this wording still needs his read before merge)
 - Date: 2026-11-10
 - See also: ADR 0011 (2026-11-17, decision D2) settles what a person's own server may receive beyond the goal brief, and how that is enforced.

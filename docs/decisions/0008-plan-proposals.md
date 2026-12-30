@@ -1,5 +1,6 @@
 # 0008: Agent output is a `PlanProposal`; only `decidePlan` adds its tasks
 
+- **Withdrawn 2026-12-30 (PAR-180), decided by Daniel:** the assistant that drafted plans was removed, so nothing creates a `PlanProposal`. Saved ones are kept in the database and the export, and are not shown. Kept as history.
 - Status: Accepted (decision approved by Daniel on 2026-11-10; this wording still needs his read before merge)
 - Date: 2026-11-10
 

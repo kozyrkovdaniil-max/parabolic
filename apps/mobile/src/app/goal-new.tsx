@@ -12,7 +12,7 @@ import { useStore } from '@/state/store';
 
 /**
  * State a goal: what it is, and how you will know it is done (Paper: "Goals / 2 New goal"). Saving keeps it on
- * the phone and sends nothing; asking an assistant for a plan is a separate step on the goal's own screen.
+ * the phone; its tasks are added on the goal's own screen.
  * With an `id` it edits that open goal instead. Its objective and its tasks stay as they are.
  */
 export default function GoalNewSheet() {
@@ -24,7 +24,6 @@ export default function GoalNewSheet() {
   const editMilestone = useStore(s => s.editMilestone);
   const addProject = useStore(s => s.addProject);
   const goal = useStore(s => (id ? s.milestones.find(m => m.id === id) : undefined));
-  const planWaits = useStore(s => s.planProposals.some(p => p.milestoneId === id && p.decision === undefined));
   const [title, setTitle] = useState(goal?.title ?? '');
   const [doneWhen, setDoneWhen] = useState(goal?.doneWhen ?? '');
   const [deadline, setDeadline] = useState<number | null>(goal?.deadline ?? null);
@@ -66,15 +65,15 @@ export default function GoalNewSheet() {
 
   return (
     <Sheet title={goal ? 'Edit goal' : 'New goal'} tone="cobalt" footer={{ label: goal ? 'Save changes' : 'Save goal', onPress: save }}
-      footerNote={error || 'Saved on this phone. Nothing is sent.'}>
+      footerNote={error || 'Saved on this phone.'}>
       <Field label="Goal">
         <TextInput value={title} onChangeText={t => { setTitle(t); setError(''); }} placeholder="What do you want to reach?" placeholderTextColor={paper.color.textTertiary}
-          accessibilityLabel="Goal" style={styles.title} multiline maxLength={GOAL_TITLE_MAX} autoFocus={!goal} editable={!planWaits} />
+          accessibilityLabel="Goal" style={styles.title} multiline maxLength={GOAL_TITLE_MAX} autoFocus={!goal} />
       </Field>
       <Field label="Done when">
         <TextInput value={doneWhen} onChangeText={t => { setDoneWhen(t); setError(''); }} placeholder="How will you know it’s done?" placeholderTextColor={paper.color.textTertiary}
-          accessibilityLabel="Done when" style={styles.box} multiline maxLength={GOAL_DONE_WHEN_MAX} editable={!planWaits} />
-        <Text style={styles.hint}>{planWaits ? 'The name and “Done when” stay as they are until you decide on the waiting plan.' : 'Something you can check yourself. You confirm it at the end; nothing else decides it.'}</Text>
+          accessibilityLabel="Done when" style={styles.box} multiline maxLength={GOAL_DONE_WHEN_MAX} />
+        <Text style={styles.hint}>Something you can check yourself. You confirm it at the end; nothing else decides it.</Text>
       </Field>
       <Field label="Due">
         <View style={styles.wrap}>
