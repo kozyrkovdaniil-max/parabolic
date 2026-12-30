@@ -11,6 +11,12 @@
       "env": { "ORG_GRADLE_PROJECT_reactNativeArchitectures": "arm64-v8a" },
       "android": { "buildType": "apk" }
     },
+    "pixel": {
+      "distribution": "internal",
+      "withoutCredentials": true,
+      "env": { "PARABOLIC_PREVIEW": "1", "ORG_GRADLE_PROJECT_reactNativeArchitectures": "arm64-v8a" },
+      "android": { "buildType": "apk", "image": "latest" }
+    },
     "production": { "autoIncrement": true }
   }
 }
