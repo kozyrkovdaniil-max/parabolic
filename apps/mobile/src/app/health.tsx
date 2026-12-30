@@ -1,11 +1,12 @@
 import { useMemo } from 'react';
 import { router } from 'expo-router';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { formatHM, type Recommendation } from '@parabolic/shared';
 import { MIN_BASELINE_DAYS, computeBaseline } from '@parabolic/scheduler';
 import { Button, Card, Ring } from '@/design/primitives';
 import { Screen } from '@/components/screen';
-import { Group, InfoRow, NavRow, Pill, profileText } from '@/components/profile/parts';
+import { HealthSignals } from '@/components/profile/health-signals';
+import { Group, Pill, profileText } from '@/components/profile/parts';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
 import { useEngineInput, usePendingAdjustments } from '@/state/engine';
@@ -28,7 +29,6 @@ export default function HealthScreen() {
   const connected = consent != null && consent.revokedAt == null;
   const samples = useStore(s => s.samples);
   const reports = useStore(s => s.reports);
-  const setAdapt = useStore(s => s.setAdaptToHealth);
   const decideRec = useStore(s => s.decideRecommendation);
   const toast = useStore(s => s.showToast);
   const tz = input.settings.timeZone;
@@ -84,14 +84,7 @@ export default function HealthScreen() {
         </Card>
       )}
 
-      <Group title="Signals">
-        <NavRow icon="heart" title="Health Connect" href="/health-connect"
-          status={connected ? 'Connected · sleep, HRV, resting heart rate, steps' : 'Not connected · optional'} tone={connected ? 'on' : 'off'} />
-        <InfoRow icon="pulse" title="Adapt to health signals"
-          detail={input.settings.adaptToHealth ? 'On: a low-recovery day can suggest a lighter plan. You approve each change.' : 'Off: only your calendar and how you feel count.'}
-          trailing={<Switch value={input.settings.adaptToHealth} onValueChange={v => { haptic.tick(); setAdapt(v); }} accessibilityLabel="Adapt to health signals"
-            trackColor={{ true: paper.color.accentCobalt, false: paper.color.surfaceSelected }} thumbColor={paper.color.textPrimary} />} />
-      </Group>
+      <HealthSignals />
 
       <Group title="Your baselines" trailing={<Pill label={source} />} flush={false}
         note={`Signals count only against your own baseline, once there are ${MIN_BASELINE_DAYS} days. ${demo ? 'Demo data: all values are made up.' : connected ? 'Readings come from Health Connect and stay on this phone.' : 'With no health source, your check-in and calendar set your capacity.'}`}>

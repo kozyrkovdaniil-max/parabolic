@@ -24,6 +24,7 @@ import type { Kept, Loaded } from './persistence';
 import type { Place } from '../weather/types';
 import type { VoiceLang } from '../voice/language';
 import type { TimelineView } from './timeline';
+import type { PageIndex } from '../components/pages';
 import {
   DEFAULT_SETTINGS, MINUTE, atMinuteOfDay, dayDiff, formatDuration, repeatLabel, minuteOfDay, startOfDay,
   type EngineSettings, type FixedEvent, type FocusSession, type HealthSample, type Id, type Instant, type Project, type Recommendation,
@@ -142,7 +143,7 @@ interface Actions {
   addRecentSearch(q: string): void;
   clearRecentSearches(): void;
   /** Asks the main pager to show Insights (0), Home (1) or Timeline (2); the pager clears it once it has moved. */
-  requestPage(page: 0 | 1 | 2 | null): void;
+  requestPage(page: PageIndex | null): void;
   /** Device mode only: move `now` to the device time; ignored on the demo clock. */
   syncClock(at: Instant): void;
   setClockMode(mode: ClockMode): void;
@@ -241,7 +242,7 @@ export type AppStore = Data & Actions & AgentActions & {
   assistantConsent: Consent | null;
   /** Monthly estimated spend limit in USD for the connected assistant (PAR-140); null means no limit. */
   assistantMonthlyLimitUsd: number | null;
-  onboarded: boolean; timelineView: TimelineView; showEnergy: boolean; chartHoldSeen: boolean; recentSearches: string[]; requestedPage: 0 | 1 | 2 | null };
+  onboarded: boolean; timelineView: TimelineView; showEnergy: boolean; chartHoldSeen: boolean; recentSearches: string[]; requestedPage: PageIndex | null };
 
 /** A first launch: nothing planned, nothing recorded, health signals off until a source is connected. */
 function empty(): Data {

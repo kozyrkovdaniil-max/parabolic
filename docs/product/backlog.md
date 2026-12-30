@@ -1123,6 +1123,17 @@ A task whose planned time passed used to drop out of the plan: the planner only 
 - **Tested:** `day-review.test.ts`, `timeline.test.ts`, `activity.test.ts`, `store.test.ts`.
 - Not yet checked on the physical Android device.
 
+## PAR-178: Health is its own tab (2026-12-30)
+Health was four screens deep: Home, profile, Health intelligence, Health Connect. It is now a main page beside the Timeline, and the main pages are named tabs (Home, Day, Health) with a round search button, in place of the Search pill that turned into dots.
+- **On it:** the rings, the week and every reading of Insights for the day Home and the Timeline show; one button for the next useful step (connect, then today's check-in); Health Connect and "Adapt to health signals"; and the existing "Capacity and baselines" page.
+- **Cost:** built on the first visit and kept. Its sky stops off screen, as on Home (PAR-174).
+- **Unchanged:** the readiness ring still opens Insights over Home. A sideways swipe on the Timeline still changes the day, so Health is reached from its tab; a swipe right on Health goes back to the Timeline.
+- **For Daniel to confirm:** in the prototype the ring opens Health. If it should here too, the Insights sheet and its growing ring can go.
+- **Not ported yet:** the prototype's reading detail and night phases opening in place.
+- **Tested:** `health-tab.test.ts`.
+- Device check needed on the Pixel: the tabs clear the plus button at 360 pt wide and with large text; the thumb follows the finger; going from Home to Health does not stutter on the first visit; "Energy · simulated" sits clear of the tabs.
+- Not yet checked on the physical Android device.
+
 ## PAR-177: The energy curve fills the day, and "Add at" (2026-12-30)
 The curve was a strip 58 pt wide behind the hour labels. It now reaches out from the rail behind the blocks, up to 74% of the space there, with Peak, Dip and Second wind named on it. "Add at 16:45" under the header opens a draft on the free hour with the most energy.
 - **Memory:** `react-native-svg` on Android keeps a bitmap as big as the view: about 35 MB a page for this width at 3.2x zoom (worked out, not measured). The curve is about 60 plain views with a gradient each instead (`components/day/energy-shape.ts`), so it holds no bitmap at any zoom. The old strip's full-height SVG is gone too.
