@@ -1123,6 +1123,13 @@ A task whose planned time passed used to drop out of the plan: the planner only 
 - **Tested:** `day-review.test.ts`, `timeline.test.ts`, `activity.test.ts`, `store.test.ts`.
 - Not yet checked on the physical Android device.
 
+## PAR-182: An APK for the Pixel from GitHub (2026-12-30)
+`.github/workflows/pixel-apk.yml` builds a release APK on each push to `dev/asr-tinyasr` or a `pixel/…` branch, or by hand (Actions, Pixel APK, Run workflow). Download it from the run's page under Artifacts.
+- **It is a separate app,** "Parabolic Preview" (`studio.dfrnt.parabolic.preview`). It installs beside the real one with its own empty data, so nothing has to be uninstalled.
+- It includes on-device speech: the pinned TinyASR library of ADR 0012 is built in the same run.
+- Signed with the Android template's debug key, which is public. For testing only.
+- Fork owners must switch Actions on once, in the repository's Actions tab.
+
 ## PAR-181: A lighter build (2026-12-30)
 - **Health costs nothing off screen.** Once opened it stays built, and it recalculated on every clock tick and day change behind the other pages. It now holds still until it is shown again. With Health opened earlier, a clock tick re-renders 59 components instead of 100 (`npm run perf:render`).
 - **Native modules nothing used are gone:** `expo-image` (it brought the Glide, AVIF and SVG libraries into the APK), `expo-web-browser`, `expo-device`. `expo-glass-effect` is no longer asked for directly; Expo Router still brings it. A new native build is needed to see the difference.
