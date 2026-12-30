@@ -28,11 +28,11 @@ const snap = (min: number, step: number) => Math.round(min / step) * step;
 
 /**
  * Places the draft at a tapped minute. A new one lasts an hour; tapping elsewhere while one is open moves it
- * there with its length and title, so a person can try a few spots before saving.
+ * there with its length and title, so a person can try a few spots before saving. `snapMin` is for a time that was not tapped.
  */
-export function placeDraft(prev: QuickDraft | null, day: Instant, tapMin: number, dayMin: number): QuickDraft {
+export function placeDraft(prev: QuickDraft | null, day: Instant, tapMin: number, dayMin: number, snapMin = TAP_SNAP_MIN): QuickDraft {
   const len = prev ? prev.endMin - prev.startMin : QUICK_DEFAULT_MIN;
-  const startMin = Math.max(0, Math.min(dayMin - len, Math.floor(tapMin / TAP_SNAP_MIN) * TAP_SNAP_MIN));
+  const startMin = Math.max(0, Math.min(dayMin - len, Math.floor(tapMin / snapMin) * snapMin));
   return { day, startMin, endMin: startMin + len, title: prev?.title ?? '', touched: prev?.touched ?? false };
 }
 

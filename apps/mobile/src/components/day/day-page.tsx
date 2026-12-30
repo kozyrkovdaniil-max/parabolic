@@ -35,7 +35,7 @@ import { blockRadius } from './block-radius';
 import { PinchScale, Unstretched, useUnscale } from './pinch-scale';
 import { FlowClock, FlowNumber } from '@/components/flow-number';
 import { energyAt } from './energy-tint';
-import { EnergyGutter } from './energy-gutter';
+import { energyNames, energyReach, energySlices } from './energy-shape';
 import { kindFromMode, liveBounds, proposedStartMs, type TaskDragKind } from './task-drag';
 import { HEADER_HEIGHT, SummaryChip, TimelineHeader, type HeaderTitle } from './timeline-header';
 import { MonthView, type DayData } from './timeline-views';
@@ -47,7 +47,8 @@ import { DaySidePanel } from './day-side-panel';
 import { DateCarousel, type DateCarouselHandle } from './date-carousel';
 import { DiscardDialog, DraftBlock, QuickCreateSheet } from './quick-create';
 import { eventFromDraft, draftConflicts } from '@/state/event-editor';
-import { draftEnd, draftStart, draftWhen, needsDiscardConfirm, placeDraft, type QuickDraft } from '@/state/quick-create';
+import { SLOT_STEP_MIN, bestFreeStart } from '@/state/best-slot';
+import { QUICK_DEFAULT_MIN, draftEnd, draftStart, draftWhen, needsDiscardConfirm, placeDraft, type QuickDraft } from '@/state/quick-create';
 import { SHEET_LANDSCAPE, SHEET_PORTRAIT_EXPANDED, consumeQuickCreate, createFocusCamera, fabTapMinute, subscribeQuickCreate } from '@/state/create-focus';
 import { ZOOM_MAX, clampZoom, pinchAnchorMin, pinchScaleY, pinchScrollY, pinchTextTransform } from '@/state/pinch-zoom';
 
@@ -61,6 +62,8 @@ const ZOOM_HI = 3.2;
 const FOCUS_GAP_PT = 16;
 /** The wake-up glow is a pill at the gutter's left, clear of the energy fill's edge. */
 const SUN_W = 22;
+/** The energy curve's widest point, as a share of the space right of the rail. */
+const WAVE_SHARE = 0.74;
 
 /**
  * Where a span of the day sits at the live zoom, computed on the UI thread so pinching moves every block, line and
@@ -106,7 +109,7 @@ const SUN_GRADIENT = `linear-gradient(to bottom, ${alpha(paper.color.textPrimary
 const DAY_FADE = vertical(alpha(paper.color.bg, 0), paper.color.bg);
 
 /** What the Day grid calls to place, change and open the quick-create draft. Stable for the page's life. */
-interface QuickCtl { place(day: Instant, minute: number, dayMin: number): void; change(d: QuickDraft): void; dragStart(): void; open(): void }
+interface QuickCtl { place(day: Instant, minute: number, dayMin: number, snapMin?: number): void; change(d: QuickDraft): void; dragStart(): void; open(): void }
 
 /**
  * Screen 2 of 2: the selected day as a timeline beside the energy curve.
@@ -236,7 +239,7 @@ export const DayPage = memo(function DayPage({ subscribeFocus, subscribeInView, 
   const [draftError, setDraftError] = useState('');
   const placed = useRef(false); // a tap just placed or moved the draft (see the landscape focus below)
   const qc = useMemo<QuickCtl>(() => ({
-    place: (d, minute, dayMin) => { setDraft(prev => placeDraft(prev, d, minute, dayMin)); setCollapsed(false); setDraftError(''); placed.current = true; },
+    place: (d, minute, dayMin, snapMin) => { setDraft(prev => placeDraft(prev, d, minute, dayMin, snapMin)); setCollapsed(false); setDraftError(''); placed.current = true; },
     change: d => { setDraft(d); setDraftError(''); },
     dragStart: () => { Keyboard.dismiss(); setCollapsed(true); },
     open: () => setCollapsed(false),
@@ -435,6 +438,7 @@ export const DayPage = memo(function DayPage({ subscribeFocus, subscribeInView, 
         menuOpen={menuOpen}
         onMenu={toggleMenu} onPrev={goPrev} onNext={goNext} onSidePanel={openPanel}
       />
+      {!landscape && view === 'day' && !drafting && !menuOpen && <AddAtBest top={headerSpace} day={selected} tz={tz} onPlace={qc.place} />}
       {menuOpen && <DayViewMenu top={landscape ? 52 : insets.top + HEADER_HEIGHT - 12} value={landscape ? dataView : view} shownDay={shownDay} tz={tz} onClose={closeMenu} onSelect={selectViewFromMenu} />}
       {draft && plannable && (
         <QuickCreateOverlay draft={draft} tz={tz} collapsed={collapsed} error={draftError} bottomInset={insets.bottom} row={landscape ? sideInset : undefined}
@@ -932,12 +936,12 @@ const DayTimeline = memo(function DayTimeline({ day: selected, currentDay, track
       <Animated.View style={pinchHeight}>
         <Animated.View style={[pinchScale, styles.pinchInner]}>
         <PinchScale live={zoomSV} laid={laidZoomSV}>
+        <DayEnergyWaveSlot day={selected} d0={d0} d1={d1} ppm={ppm} maxW={(trackW + L.blockLeft - L.rail) * WAVE_SHARE} tz={tz} zoomSV={laidZoomSV} />
         <Press accessible={false} style={StyleSheet.absoluteFill} onPressIn={() => { pressedAt.current = scrollSV.get(); }} onPress={e => addAt(e.nativeEvent.locationY)} />
         {hours.map((t, i) => <HourRow key={t} t={t} m={mOf(t)} zoomSV={laidZoomSV} first={i === 0} />)}
         {zoom >= 1.7 && hours.map(t => <HalfHourRow key={`h${t}`} t={t + 30 * MINUTE} m={mOf(t) + 30} zoomSV={laidZoomSV} />)}
         <Rail dayMin={dayMin} zoomSV={laidZoomSV} />
         {isToday && <TodayRailPast d0={d0} zoomSV={laidZoomSV} />}
-        <DayEnergyGutterSlot day={selected} height={dayMin * ppm} yOf={yOf} />
         <DayEnergyWakeSlot day={selected} tz={tz} mOf={mOf} zoomSV={laidZoomSV} />
 
           <DayRainBands d0={d0} d1={d1} isToday={isToday} items={items} ppm={ppm} tz={tz} mOf={mOf} yOf={yOf} zoomSV={laidZoomSV} />
@@ -957,21 +961,51 @@ const DayTimeline = memo(function DayTimeline({ day: selected, currentDay, track
   );
 });
 
-const DayEnergyGutterSlot = memo(function DayEnergyGutterSlot({ day, height, yOf }: {
-  day: Instant; height: number; yOf(t: Instant): number;
-}) {
-  const showEnergy = useStore(s => s.showEnergy);
-  return showEnergy ? <DayEnergyGutter day={day} height={height} yOf={yOf} /> : null;
+interface EnergyWaveProps { day: Instant; d0: Instant; d1: Instant; ppm: number; maxW: number; tz: string; zoomSV: SharedValue<number> }
+
+const DayEnergyWaveSlot = memo(function DayEnergyWaveSlot(props: EnergyWaveProps) {
+  return useStore(s => s.showEnergy) ? <DayEnergyWave {...props} /> : null;
 });
 
-const DayEnergyGutter = memo(function DayEnergyGutter({ day: selected, height, yOf }: {
-  day: Instant; height: number; yOf(t: Instant): number;
-}) {
+/**
+ * The day's energy, behind everything on the grid: time runs down, and energy reaches out from the rail. The slices are
+ * laid out at the committed zoom and stretch with the grid during a pinch, as the hours do; the names keep their shape.
+ */
+const DayEnergyWave = memo(function DayEnergyWave({ day: selected, d0, d1, ppm, maxW, tz, zoomSV }: EnergyWaveProps) {
   const curve = useEnergyCurve(selected);
+  const slices = useMemo(() => energySlices(curve, d0, d1, ppm, maxW), [curve, d0, d1, ppm, maxW]);
+  const names = useMemo(() => { const reach = energyReach(curve, maxW); return energyNames(curve).map(n => ({ ...n, x: reach(n.t) })); }, [curve, maxW]);
   return (
-    <Animated.View pointerEvents="none" entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} style={[styles.gutter, { height }]}>
-      <EnergyGutter curve={curve} yOf={yOf} height={height} />
+    <Animated.View pointerEvents="none" entering={FadeIn.duration(180)} exiting={FadeOut.duration(120)} style={styles.wave}>
+      {slices.map(s => <View key={s.key} style={{ position: 'absolute', left: 0, top: s.top, width: s.width, height: s.height, backgroundImage: s.image }} />)}
+      {names.map(n => <EnergyNameAt key={n.name} m={(n.t - d0) / MINUTE} x={n.x} name={n.name} time={clock12(n.t, tz)} zoomSV={zoomSV} />)}
     </Animated.View>
+  );
+});
+
+const EnergyNameAt = memo(function EnergyNameAt({ m, x, name, time, zoomSV }: { m: number; x: number; name: string; time: string; zoomSV: SharedValue<number> }) {
+  const at = useSpan(zoomSV, m, null, -8);
+  return (
+    <Animated.View style={[styles.waveName, { left: x - 3 }, at]} accessible accessibilityLabel={`${name}, ${time}`}>
+      <View style={styles.waveDot} />
+      <Text style={styles.waveText}>{name}</Text>
+    </Animated.View>
+  );
+});
+
+/** Opens a draft on the free hour with the most energy. Nothing is added until the person saves it. */
+const AddAtBest = memo(function AddAtBest({ top, day: selected, tz, onPlace }: { top: number; day: Instant; tz: string; onPlace: QuickCtl['place'] }) {
+  const plan = useDayPlan(selected);
+  const { points } = useEnergyCurve(selected);
+  const best = useStore(s => bestFreeStart(plan, points, s.now, QUICK_DEFAULT_MIN));
+  if (best == null) return null;
+  const d0 = startOfDay(selected, tz);
+  const time = clock24(best, tz);
+  return (
+    <Press accessibilityRole="button" accessibilityLabel={`Add at ${time}, your free hour with the most energy`} hitSlop={5} style={[styles.addAt, { top }]}
+      onPress={() => { haptic.tap(); onPlace(d0, (best - d0) / MINUTE, (addDays(d0, 1, tz) - d0) / MINUTE, SLOT_STEP_MIN); }}>
+      <Text style={styles.addAtText}>Add at {time}</Text>
+    </Press>
   );
 });
 
@@ -1009,9 +1043,11 @@ const DayEnergyMarkers = memo(function DayEnergyMarkers({ day: selected, tz, mOf
   day: Instant; tz: string; mOf(t: Instant): number; zoomSV: SharedValue<number>;
 }) {
   const curve = useEnergyCurve(selected);
+  // What the curve names needs no dot in the gutter as well.
+  const dots = useMemo(() => { const named = energyNames(curve).map(n => n.t); return curve.markers.filter(m => !named.includes(m.t)); }, [curve]);
   return (
     <Animated.View pointerEvents="box-none" entering={FadeIn.duration(180).delay(80)} exiting={FadeOut.duration(100)} style={StyleSheet.absoluteFill}>
-      {curve.markers.map(m => <MarkerDot key={`${m.kind}${m.t}`} marker={m} m={mOf(m.t)} zoomSV={zoomSV} tz={tz} />)}
+      {dots.map(m => <MarkerDot key={`${m.kind}${m.t}`} marker={m} m={mOf(m.t)} zoomSV={zoomSV} tz={tz} />)}
     </Animated.View>
   );
 });
@@ -1676,7 +1712,12 @@ const styles = StyleSheet.create({
   halfText: { fontSize: 11, opacity: 0.6 },
   halfLine: { opacity: 0.4 },
   hourRow: { position: 'absolute', left: 0, right: 0, top: 0, height: 0 },
-  gutter: { position: 'absolute', left: 0, top: 0, width: L.gutter, transformOrigin: 'top' },
+  wave: { position: 'absolute', left: L.rail, right: 0, top: 0, bottom: 0 },
+  waveName: { position: 'absolute', top: 0, height: 16, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  waveDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: paper.color.textPrimary },
+  waveText: { color: paper.color.textPrimary, fontSize: 11, lineHeight: 16, fontWeight: '600' },
+  addAt: { position: 'absolute', right: L.blockRight, height: 34, paddingHorizontal: 14, borderRadius: 999, justifyContent: 'center', backgroundColor: paper.color.fabFill },
+  addAtText: { color: paper.color.bg, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   hourText: { position: 'absolute', left: L.hourLabelLeft, width: L.hourLabelWidth, textAlign: 'right', top: -8, color: day.color.hourLabel, fontSize: 13, lineHeight: 16, fontWeight: '500', fontVariant: ['tabular-nums'] },
   hourLine: { position: 'absolute', left: L.hourLineLeft, right: L.blockRight, top: 0, height: 1, backgroundColor: day.color.hourLine },
   rail: { position: 'absolute', left: L.rail, width: 2 },
