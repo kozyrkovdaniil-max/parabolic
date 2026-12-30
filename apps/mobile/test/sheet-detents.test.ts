@@ -12,10 +12,8 @@ describe('sheetOpenDetents', () => {
     expect(sheetOpenDetents('/check-in')).toEqual(['85%', '100%']);
     expect(sheetOpenDetents('/deadline-conflict')).toEqual(['75%', '100%']);
     expect(sheetOpenDetents('/weather-city')).toEqual(['75%', '100%']);
-    expect(sheetOpenDetents('/delegate-brief')).toEqual(['85%', '100%']);
     expect(sheetOpenDetents('/goal-new')).toEqual(['90%', '100%']);
     expect(sheetOpenDetents('/plan/xyz')).toEqual(['90%', '100%']);
-    expect(sheetOpenDetents('/holding/decision/1')).toEqual(['90%', '100%']);
   });
 });
 

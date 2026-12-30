@@ -1,16 +1,14 @@
 /**
- * The main pages, left to right: Holding co. (PAR-104, labs builds only), Home, Timeline, then Health (PAR-178). The
+ * The main pages, left to right: Home, Timeline, then Health (PAR-178). The
  * app opens on Home.
  * The readiness ring on Home opens Health (PAR-179).
  */
-import { LABS } from '../state/labs';
-
-export const PAGE = { holding: 0, home: 1, timeline: 2, health: 3 } as const;
+export const PAGE = { home: 0, timeline: 1, health: 2 } as const;
 export type PageIndex = (typeof PAGE)[keyof typeof PAGE];
 /** The rightmost page; the pager clamps to [0, LAST_PAGE]. */
 export const LAST_PAGE = PAGE.health;
-/** The leftmost page the pager goes to. Page numbers stay the same without labs, so page requests still hold. */
-export const FIRST_PAGE: number = LABS ? PAGE.holding : PAGE.home;
+/** The leftmost page the pager goes to. */
+export const FIRST_PAGE: number = PAGE.home;
 
 /**
  * Pages that use sideways swipes themselves (the Timeline moves between days). On these the pager

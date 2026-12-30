@@ -1,5 +1,7 @@
 # 0006: Hand briefs to outside assistants through one contract
 
+> PAR-184 (30 Dec 2026): the Holding co. and Delegate demo screens were removed from the app. They are archived on `archive/labs-demo-screens`.
+
 - **Withdrawn 2026-12-30 (PAR-180), decided by Daniel:** the app no longer connects to any assistant. Kept as history.
 - Status: Proposed (draft, needs human review: AGENTS.md lists `docs/decisions/`, `packages/shared/src/contracts.ts`, consent flows and new dependencies)
 - Date: 2026-11-03

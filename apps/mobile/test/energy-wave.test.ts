@@ -6,6 +6,7 @@ import { energyNames, energyReach, energySlices, sliceGradient } from '../src/co
 import { bestFreeStart } from '../src/state/best-slot';
 import { placeDraft } from '../src/state/quick-create';
 import { flushFrames, withMounted, world } from './perf/setup';
+import { PAGE } from '../src/components/pages';
 
 const TZ = 'Europe/Rome';
 const d0 = fromWall(2026, 11, 4, 0, 0, TZ);
@@ -114,7 +115,7 @@ it('"Add at" opens a draft at that time and adds nothing until it is saved', asy
   start();
   await withMounted(createElement(App), async tree => {
     await flushFrames();
-    await act(async () => { useStore.getState().requestPage(2); });
+    await act(async () => { useStore.getState().requestPage(PAGE.timeline); });
     await flushFrames();
     const events = useStore.getState().events;
     const find = () => tree.root.findAll(n => /^Add at /.test(String(n.props.accessibilityLabel)) && typeof n.props.onPress === 'function')[0];

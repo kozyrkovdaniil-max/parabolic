@@ -7,6 +7,7 @@ import type { ReactTestInstance, ReactTestRenderer, ReactTestRendererJSON, React
 import { describe, expect, it, vi } from 'vitest';
 import { PARAMS } from './stubs';
 import { flushFrames, withMounted, world } from './setup';
+import { PAGE } from '../../src/components/pages';
 
 /** The stand-in calendar says access is already given; a new phone has not been asked. */
 async function neverAsked() {
@@ -88,7 +89,7 @@ describe('every main screen on an empty phone', () => {
     const { useStore, App } = await emptyPhone();
     await withMounted(createElement(App), async tree => {
       await flushFrames();
-      await act(async () => { useStore.getState().requestPage(2); });
+      await act(async () => { useStore.getState().requestPage(PAGE.timeline); });
       await flushFrames();
       expect(said(tree)).not.toMatch(/undefined|NaN|\[object/);
     });

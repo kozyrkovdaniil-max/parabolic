@@ -13,6 +13,7 @@ Before using any Expo/RN API, check the installed types in `node_modules` or the
 
 ## Structure
 - Navigation: `/` is a pager (Home brief, Day timeline, Health) with named tabs, search and one shared FAB. The readiness ring opens Health, profile opens `/you`. `/feed`, `/focus/[id]`, `/task/[id]`, `/capture` are stacked on top.
+- PAR-184 (30 Dec 2026): the Holding co. and Delegate demo screens were removed from the app. They are archived on `archive/labs-demo-screens`.
 - The pager's pan fails on vertical movement; any nested gesture must fail on horizontal movement (`failOffsetX`) so the two never compete.
 - `src/app/`: routes only (Expo Router). No exports other than the default component.
 - `src/design/`: tokens, motion springs, primitives. Use them; no hard-coded colours or springs in screens.

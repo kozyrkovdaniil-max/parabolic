@@ -16,6 +16,7 @@ import { MINUTE, MONTH_NAMES, addDays, toWall } from '@parabolic/shared';
 import { take, top, total } from './counter';
 import { gestures } from './stubs';
 import { EPOCH, flushFrames, withMounted, world } from './setup';
+import { PAGE, type PageIndex } from '../../src/components/pages';
 
 const RUNS = 7;
 const median = (xs: number[]) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ?? 0;
@@ -48,8 +49,6 @@ function readRow(scenario: string, reportMounts = false) {
     homeWho: top(screen('HomePage'), 200),
     day: total(screen('DayPage')),
     dayWho: top(screen('DayPage'), 200),
-    holding: total(screen('HoldingPage')),
-    holdingWho: top(screen('HoldingPage'), 200),
     pager: total(screen('Pager')),
     pagerWho: top(screen('Pager'), 200),
   };
@@ -101,7 +100,7 @@ describe('render counts on the main screens', () => {
     }
     const rows = [first.row(), after.row()];
 
-    const goTo = async (page: 1 | 2 | 3) => {
+    const goTo = async (page: PageIndex) => {
       await act(async () => { useStore.getState().requestPage(page); });
       await flushFrames();
     };
@@ -116,8 +115,8 @@ describe('render counts on the main screens', () => {
         await withMounted(timed(<App />), async tree => {
           await flushFrames();
           if (visited) {
-            await goTo(2);
-            await goTo(1);
+            await goTo(PAGE.timeline);
+            await goTo(PAGE.home);
           }
           if (prepare) {
             await prepare(tree);
@@ -142,8 +141,8 @@ describe('render counts on the main screens', () => {
     await measure('Timeline: the third day forward in a row', tree => press(tree, /^Next$/), async tree => { await act(async () => press(tree, /^Next$/)); await act(async () => press(tree, /^Next$/)); });
     await measure('Home: pick tomorrow on the week card', () => { const s = useStore.getState(); s.selectDay(addDays(s.selectedDay, 1, s.settings.timeZone)); });
     // The work moved off the launch: the days before and after, built when the Timeline first comes into view.
-    await measure('Timeline: first arrival', () => useStore.getState().requestPage(2), undefined, false);
-    await measure('Go from Home to the Timeline again', () => useStore.getState().requestPage(2));
+    await measure('Timeline: first arrival', () => useStore.getState().requestPage(PAGE.timeline), undefined, false);
+    await measure('Go from Home to the Timeline again', () => useStore.getState().requestPage(PAGE.timeline));
     await measure('Timeline: switch to the week view', () => useStore.getState().setTimelineView('week'));
     await measure('A toast appears', () => useStore.getState().showToast('Saved'));
     await measure('Complete the top task', () => {
@@ -155,7 +154,7 @@ describe('render counts on the main screens', () => {
     });
     await measure('Five minutes pass (clock tick)', () => useStore.setState(s => ({ now: s.now + 5 * MINUTE })));
     // Health stays built after its first visit. Off screen it should cost nothing.
-    const sawHealth = async () => { await goTo(3); await goTo(1); };
+    const sawHealth = async () => { await goTo(PAGE.health); await goTo(PAGE.home); };
     await measure('Five minutes pass, Health opened earlier', () => useStore.setState(s => ({ now: s.now + 5 * MINUTE })), sawHealth);
     await measure('Pick tomorrow, Health opened earlier', () => { const s = useStore.getState(); s.selectDay(addDays(s.selectedDay, 1, s.settings.timeZone)); }, sawHealth);
     await measure('Energy curve off', tree => press(tree, /^Energy curve$/));

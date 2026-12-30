@@ -30,6 +30,10 @@ Parabolic is a local-first, explainable personal execution app. This file is the
 8. **No intervention, compound or dose logging in the MVP.** See ADR 0005. Do not add schemas, screens or fields for it.
 9. **No streaks, badges, infinite feeds or engagement mechanics.** The feed's five-card checkpoint stays.
 
+## Archived demo screens
+
+PAR-184 (30 Dec 2026): the Holding co. and Delegate demo screens were removed from the app. They are archived on `archive/labs-demo-screens`. The LABS flag still controls the separate demo data, demo clock and benchmark.
+
 ## Changes that need human review before merge
 
 - Anything under `docs/decisions/`, `docs/security/`, `packages/shared/src/contracts.ts`

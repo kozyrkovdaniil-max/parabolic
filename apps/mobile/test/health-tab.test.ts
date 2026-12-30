@@ -5,6 +5,7 @@ import { HOUR, addDays, fromWall } from '@parabolic/shared';
 import { healthNextStep } from '../src/state/health-tab';
 import { searchAll } from '../src/state/search';
 import { flushFrames, withMounted, world } from './perf/setup';
+import { PAGE } from '../src/components/pages';
 
 const TZ = 'Europe/Rome';
 const now = fromWall(2026, 10, 25, 12, 0, TZ); // the 25-hour day
@@ -25,7 +26,7 @@ describe('the next step on Health', () => {
 
 it('is found by search', () => {
   const data = { tasks: [], projects: [], milestones: [], events: [], now, tz: TZ, settings: { workdayStart: 510, workdayEnd: 1320, minWindowMin: 10, timeZone: TZ } };
-  expect(searchAll('health', 'all', data).find(h => h.title === 'Health')?.target).toEqual({ kind: 'page', page: 3 });
+  expect(searchAll('health', 'all', data).find(h => h.title === 'Health')?.target).toEqual({ kind: 'page', page: PAGE.health });
 });
 
 describe('the Health tab', () => {
@@ -78,7 +79,7 @@ describe('the Health tab', () => {
     await open(async tree => {
       await act(async () => { button(tree, 'Health')!.props.onPress(); });
       const skies = tree.root.findAll(n => typeof n.type !== 'string' && n.props.pagerIndex !== undefined && n.props.pager);
-      expect([...new Set(skies.map(n => n.props.pagerIndex as number))].sort()).toEqual([1, 3]);
+      expect([...new Set(skies.map(n => n.props.pagerIndex as number))].sort()).toEqual([PAGE.home, PAGE.health]);
     });
   });
 
@@ -108,7 +109,7 @@ describe('the Health tab', () => {
     });
   });
 
-  it('offers no Holding co. tab in a build without labs', async () => {
+  it('offers no Holding co. tab', async () => {
     await open(async tree => {
       expect(button(tree, 'Holding')).toBeUndefined();
       expect(button(tree, 'Search', 'button')).toBeDefined();

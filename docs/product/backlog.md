@@ -198,6 +198,9 @@ Turning the phone on the Timeline's Week view switches to a wide layout (Paper: 
 Reported from a device screenshot of the Day view: the header was transparent so scrolling content showed through it, overlapping items were drawn on top of each other, energy chips covered blocks, and the aurora gradient behind the grid added noise. Now: the Timeline has a flat `#04090B` background (no aurora); the header is opaque with a hairline; items that overlap in time sit side by side in lanes (`layoutLanes`, pure and tested; a block counts as at least 26 pt tall so a short item cannot hide behind its neighbour); narrow lanes drop the icon and use a smaller title; past items dim with a veil instead of transparency; energy markers are solid dots in the gutter (tap for the label) instead of chips over the grid; the wake-up sun moved into the gutter; hour labels sit right-aligned between the gutter and the blocks instead of under the energy curve. Paper: the aurora is removed from every Timeline frame, dashed windows are solid, and "Timeline / Busy day · lanes" shows overlaps, gutter markers and the solid header. Needs a visual check on a physical Android device.
 
 ## PAR-042: Delegate (Chat, Tasks, Make) with no assistant connected
+
+PAR-184 (30 Dec 2026): the Holding co. and Delegate demo screens were removed from the app. They are archived on `archive/labs-demo-screens`. What follows is the earlier record.
+
 A new pushed screen, opened by a fourth card in the FAB menu. Three tabs behind a floating bar, after the Claude Duet layout:
 - **Chat**: one thread that opens with the morning brief, worked out on the phone from the top-ranked task and its reason, what is due today, the next fixed event and how many tasks could be handed off. The composer says "Connect an assistant to message" and shows a toast; it does not pretend to listen.
 - **Tasks**: "Handed off" (saved briefs, each marked not sent, removable) and "Suggested" (open tasks that could be handed off, with the rule-based reason: fully delegable, draft only, you confirm, or yours). "Hand off" opens a brief sheet: how far it may go (Draft, Check in, Do and report), exactly what it would receive (title and notes, deadline; both optional) and what stays on the phone (calendar, meals, energy and health).
@@ -206,6 +209,9 @@ A new pushed screen, opened by a fourth card in the FAB menu. Three tabs behind 
 Nothing is sent anywhere: there is no provider, key, network call or consent flow in this change, and `state/delegate.ts` reads no health data. Handoffs live in memory (`state/handoffs.ts`) like the rest of the demo state. The pure rules (`delegability`, `morningBrief`, `suggestions`) are tested. **Still needs a human decision before an assistant can be connected** (AGENTS.md: contracts, consent and anything that sends data off the device): which providers, an ADR for sending task content to a third party (consent, key storage, what is logged), and whether meals may be logged at all (the refuel check in the Paper design is not built for that reason). Needs a visual check on a physical Android device.
 
 ## PAR-043 Delegate header, voice buttons, press response, week on rotation, swipeable week
+
+PAR-184 (30 Dec 2026): the Holding co. and Delegate demo screens were removed from the app. They are archived on `archive/labs-demo-screens`. What follows is the earlier record.
+
 
 - Delegate Chat: header with back, assistant-name pill with provider dropdown (Claude Duet / ChatGPT Dots / Grok Bot, all "not connected"), and a "···" button; composer has dictation (mic) and voice (waveform) buttons. Mic and waveform only show a notice: real dictation/voice needs a provider or a native module (new dependency, human review).
 - `Press`: one spring scale on press-in/out (spring.snappy), used by Button, IconButton and the Delegate controls. Wider adoption is a follow-up.
@@ -529,6 +535,9 @@ Turning the phone felt laggy and awkward. Native views resize at once, but React
 - Needs a physical check on the Pixel 10a: portrait Day → landscape → portrait, and portrait Week → landscape → portrait, both directions, with Reduce Motion on and off. Look for no stretched frame, no slide after the turn, and a swipe working right after rotating.
 
 ## PAR-104: Holding co., the page left of Home
+
+PAR-184 (30 Dec 2026): the Holding co. and Delegate demo screens were removed from the app. They are archived on `archive/labs-demo-screens`. What follows is the earlier record.
+
 A top view of the AI-led organisation, from the "Delegate" function. Atlas, the chief of staff, runs teams of agents; you manage outcomes, not agents. Paper: "Holding co. (Delegate) / 1 Live" (screens 2–15 on that page are follow-ups).
 - **Pager:** three pages now, Holding co. · Home · Timeline. The app still opens on Home. The Search pill widens into "Ask Atlas" on Holding co. and opens Delegate; on the Timeline it becomes three dots. Search finds "Holding co.".
 - **Board:** "2 decisions need you. 4 missions running. 1 blocked." Each number is a count of records; zero lines drop out; "Nothing needs you." when all are zero. Under it, when Atlas last reported and "Demo data".
@@ -563,6 +572,9 @@ The Quarter view shaded each day by its planned load, but the planner only lays 
 - Differs from Paper: the planner has no weekends, so free time counts every day the same (the design dimmed Saturday and Sunday). Needs a physical Android check: the strip at Pixel 10a width, the week opening and closing, TalkBack on rows and day bars, and a quarter with no deadlines.
 
 ## PAR-107: Holding co. detail screens
+
+PAR-184 (30 Dec 2026): the Holding co. and Delegate demo screens were removed from the app. They are archived on `archive/labs-demo-screens`. What follows is the earlier record.
+
 Paper: "Holding co. (Delegate)" 3, 4, 5, 6, 10b, 11 and 15. All demo data, nothing sent anywhere.
 - **Decision** (`holding/decision/[id]`, a sheet): who asked and when, then Why, Touches, Cost, Undo (green) and If not, and the evidence it points to. Approve, Ask why (opens Delegate) and Decline. "Look closer" on Holding co. opens it. Approving queues the mission; declining cancels it and files it in history with your verdict. Both undo.
 - **Mission** (`holding/mission/[id]`): its state as one of the eight, what done means, and the plan's steps (done, running, queued) with when and who, never a percentage. Spend is shown as the tool reported it. Cancel mission (undo) and Decide when a decision is waiting, otherwise Ask Atlas.
@@ -1275,6 +1287,9 @@ A running session existed only inside its screen, so Android closing the app los
 - Not yet checked on the physical Android device. To check: start a session, kill the app, reopen after a few minutes and open the row; kill it after the planned length and see the review with the planned minutes.
 
 ## PAR-167: Unfinished surfaces and demo data behind one flag (2026-12-29)
+
+PAR-184 (30 Dec 2026): the Holding co. and Delegate demo screens were removed from the app. They are archived on `archive/labs-demo-screens`. What follows is the earlier record.
+
 Holding co. always showed a made-up organisation, Delegate led nowhere and every build carried the demo fixtures.
 - **Flag:** `EXPO_PUBLIC_PARABOLIC_LABS=1` (`LABS` in `state/labs.ts`). Without it there is no Holding co. page, swipe or dot, no Delegate in the plus menu, search or Due page, and no demo data, demo clock or benchmark. Timings stays.
 - **Links:** a link to a hidden screen opens Home (`app/+native-intent.ts`).
@@ -1321,3 +1336,11 @@ Setup was switched off, so no phone counted as set up, and nothing but setup cou
 - **Measured (Node, not the phone):** the startup run now answers as a set-up phone whose database opens. First screen 1,988 KB (previous commit, same run: 1,984), app code 379 (375), whole bundle 4,001 (3,996). **Above the 330 KB app code and 3,950 KB bundle targets.** Figures recorded before this used a run where the database did not open.
 - **Tested:** `onboarding.test.ts`, `first-launch.test.ts`, `store.test.ts`, `perf/first-run.test.ts` (every main screen on an empty store).
 - Not yet checked on the physical Android device. To check: a wiped phone shows setup with no flash of Home, and an existing one Home with no flash of setup; Skip halfway, then Back; add and rename an objective with the keyboard open; add a goal with no objective; Delete everything; the card does not cover "Nothing is being saved".
+
+## PAR-184: Remove the Holding co. and Delegate demo screens (2026-12-30)
+Daniel asked to remove both hidden demo screens for now and keep a branch to return to them later.
+- **Archived:** `archive/labs-demo-screens` at `5c1e937` holds the whole app before the removal.
+- **Removed:** the Holding co. page and detail routes, its demo organisation, Delegate and its brief route, the in-memory briefs, the Delegate action in the plus button, and the Ask Atlas variant of the search button.
+- **Pager:** Home (0), Timeline (1), Health (2). Old links to the removed screens still open Home in every build.
+- **Kept:** the LABS flag for demo data, the demo clock, the benchmark and the voice screen's developer import, which serve the rest of the app.
+- Not checked on the Pixel.

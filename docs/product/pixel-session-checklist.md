@@ -1,5 +1,7 @@
 # Pixel Verification Session Checklist (Phase A)
 
+> PAR-184 (30 Dec 2026): the Holding co. and Delegate demo screens were removed from the app. They are archived on `archive/labs-demo-screens`.
+
 One consolidated physical-device session on the Pixel to clear all open phone-only gates on `perf/motion` before starting Phase B (`PAR-154`, Goals) or Phase C (`PAR-150`, `PAR-014`).
 
 Agents cannot run on the physical Pixel; every item below requires human verification in a release/preview build.
@@ -13,7 +15,7 @@ Agents cannot run on the physical Pixel; every item below requires human verific
   - `@swmansion/react-native-bottom-sheet` (`^0.5.1`)
   - Confirm both are intentional, pin exact versions if desired, and verify Android release bundling succeeds.
 - [ ] **Install EAS `preview` (release JS / Hermes) build** on the Pixel.
-- [ ] **Cold start twice:** observe launch smoothness, first frame (Home only, then Timeline + Holding co. two frames later), and swipe straight to Timeline immediately after launch.
+- [ ] **Cold start twice:** observe launch smoothness, first frame (Home only, then Timeline two frames later), and swipe straight to Timeline immediately after launch.
 
 ---
 
@@ -34,7 +36,6 @@ Open **Settings → Timings** after normal use (Home, Timeline, switching days, 
 
 ## 3. Hermes End-to-End Smoke — PAR-139
 
-- [ ] Point Assistant / Delegate at your self-hosted Hermes HTTPS endpoint.
 - [ ] Run one full live conversation turn (streaming response, tool call / proposal card).
 - [ ] Confirm **approval-only** invariant: nothing in the plan mutates until you tap Approve, and fixed events stay immovable.
 - [ ] Confirm **privacy** invariant: no Health Connect / energy data appears in outbound payloads.
@@ -45,7 +46,7 @@ Open **Settings → Timings** after normal use (Home, Timeline, switching days, 
 ## 4. Motion, Gestures & Perf Passes 1–3 Check
 
 ### Core gestures & navigation
-- [ ] **Home ⇄ Timeline ⇄ Holding co.:** horizontal pager smooth; FAB "Start focus" subtitle shows current top task; Holding co. "Shipped this week" renders cleanly.
+- [ ] **Home ⇄ Timeline:** horizontal pager smooth; FAB "Start focus" subtitle shows current top task.
 - [ ] **Home → Timeline focus jump:** entering Timeline scrolls today to `now` (and off-today to waking).
 - [ ] **Day swipes:** swipe 3 days forward rapidly in a row; header date updates immediately on release (`TitleFlow` NumberFlow roll); swiping to a neighbour preserves the scrolled hour; scrolling a non-today day immediately after swiping does not jump back to morning.
 - [ ] **View switches (Day → 3-day → Week → Month → Quarter → Day):** header title roll and chevron spring stay smooth (no blink/remount); landscape rotation shows `LandscapeBar` cleanly and hides it while typing a quick-create draft.

@@ -1,5 +1,7 @@
 # Agent layer: audit and design
 
+> PAR-184 (30 Dec 2026): the Holding co. and Delegate demo screens were removed from the app. They are archived on `archive/labs-demo-screens`.
+
 - Status: Approved by Daniel on 2026-11-10, with one change: Hermes runs as the agent on his own machine and the phone is its interface (section 3, ADR 0007). Decisions are recorded in ADRs 0007 to 0009. Phase 2 (PAR-131 to 137) is being built on `feat/par-131-137-agent-slice`.
 - Date: 2026-11-10
 - Baseline when written: branch `feat/sprint-2-with-colour` at `f7259c0`, `npm test` 1,062 passed, 6 todo.
