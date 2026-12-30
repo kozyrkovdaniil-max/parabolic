@@ -101,7 +101,7 @@ describe('render counts on the main screens', () => {
     }
     const rows = [first.row(), after.row()];
 
-    const goTo = async (page: 1 | 2) => {
+    const goTo = async (page: 1 | 2 | 3) => {
       await act(async () => { useStore.getState().requestPage(page); });
       await flushFrames();
     };
@@ -154,6 +154,10 @@ describe('render counts on the main screens', () => {
       expect(useStore.getState().tasks.find(task => task.id === id)?.status).toBe('done');
     });
     await measure('Five minutes pass (clock tick)', () => useStore.setState(s => ({ now: s.now + 5 * MINUTE })));
+    // Health stays built after its first visit. Off screen it should cost nothing.
+    const sawHealth = async () => { await goTo(3); await goTo(1); };
+    await measure('Five minutes pass, Health opened earlier', () => useStore.setState(s => ({ now: s.now + 5 * MINUTE })), sawHealth);
+    await measure('Pick tomorrow, Health opened earlier', () => { const s = useStore.getState(); s.selectDay(addDays(s.selectedDay, 1, s.settings.timeZone)); }, sawHealth);
     await measure('Energy curve off', tree => press(tree, /^Energy curve$/));
     await measure('Calendar read that found nothing new', () => {
       const s = useStore.getState();

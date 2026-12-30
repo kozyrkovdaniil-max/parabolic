@@ -16,14 +16,14 @@ import { useStore } from '@/state/store';
  * Health as a main page: the rings, the week and every reading of Insights, then where the readings come from, so
  * nothing about health is more than one page away. The day is the one Home and the Timeline show.
  */
-export const HealthPage = memo(function HealthPage({ pager }: { pager: SharedValue<number> }) {
+export const HealthPage = memo(function HealthPage({ pager, shown }: { pager: SharedValue<number>; shown: boolean }) {
   // The rings draw when this nears 0, so each visit shows the draw once.
   const away = useDerivedValue(() => Math.min(1, Math.abs(pager.get() - PAGE.health)));
   const step = useStore(healthNextStep);
   return (
     <View style={styles.root}>
       <GlowBackground pager={pager} pagerIndex={PAGE.health} />
-      <InsightsPage pos={away} lead={step && <Button label={step.label} icon={step.icon} onPress={() => router.push(step.href)} />}>
+      <InsightsPage pos={away} shown={shown} lead={step && <Button label={step.label} icon={step.icon} onPress={() => router.push(step.href)} />}>
         <HealthSignals />
         <Group>
           <NavRow icon="pulse" title="Capacity and baselines" status="What your capacity is made of today" href="/health" />

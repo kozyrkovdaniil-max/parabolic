@@ -180,22 +180,6 @@ export function Ring({ value, size = 42, stroke = 2.5, tone = paper.color.accent
   );
 }
 
-export function DemandBars({ level }: { level: 1 | 2 | 3 }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 2, height: 12, marginRight: 6 }}>
-      {[1, 2, 3].map(i => <View key={i} style={{ width: 3, height: 3 + i * 3, borderRadius: 1, backgroundColor: i <= level ? paper.color.textPrimary : paper.color.textTertiary }} />)}
-    </View>
-  );
-}
-
-export function DemoBadge({ label = 'Demo data' }: { label?: string }) {
-  return (
-    <View style={styles.demo}>
-      <T v="eyebrow" c={paper.color.textSecondary} style={{ fontSize: 11 }}>{label}</T>
-    </View>
-  );
-}
-
 export function Hairline({ style }: { style?: StyleProp<ViewStyle> }) {
   return <View style={[{ height: StyleSheet.hairlineWidth, backgroundColor: paper.color.surfaceChip }, style]} />;
 }

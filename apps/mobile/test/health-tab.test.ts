@@ -60,6 +60,20 @@ describe('the Health tab', () => {
     });
   });
 
+  it('holds still off screen, and catches up when it is opened again', async () => {
+    await open(async (tree, { useStore }) => {
+      const health = () => { const s = shown(tree); return s.slice(s.indexOf('Resting heart rate') - 6000, s.indexOf('Adapt to health signals')); };
+      await act(async () => { button(tree, 'Health')!.props.onPress(); });
+      const today = health();
+      await act(async () => { button(tree, 'Home')!.props.onPress(); });
+      const s = useStore.getState();
+      await act(async () => { s.selectDay(addDays(s.selectedDay, -2, s.settings.timeZone)); });
+      expect(health()).toBe(today);
+      await act(async () => { button(tree, 'Health')!.props.onPress(); });
+      expect(health()).not.toBe(today);
+    });
+  });
+
   it('keeps every sky it adds tied to the pager, so none runs its clock off screen', async () => {
     await open(async tree => {
       await act(async () => { button(tree, 'Health')!.props.onPress(); });

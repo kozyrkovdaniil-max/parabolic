@@ -1123,6 +1123,16 @@ A task whose planned time passed used to drop out of the plan: the planner only 
 - **Tested:** `day-review.test.ts`, `timeline.test.ts`, `activity.test.ts`, `store.test.ts`.
 - Not yet checked on the physical Android device.
 
+## PAR-181: A lighter build (2026-12-30)
+- **Health costs nothing off screen.** Once opened it stays built, and it recalculated on every clock tick and day change behind the other pages. It now holds still until it is shown again. With Health opened earlier, a clock tick re-renders 59 components instead of 100 (`npm run perf:render`).
+- **Native modules nothing used are gone:** `expo-image` (it brought the Glide, AVIF and SVG libraries into the APK), `expo-web-browser`, `expo-device`. `expo-glass-effect` is no longer asked for directly; Expo Router still brings it. A new native build is needed to see the difference.
+- **Code nothing called is gone,** including the tint helpers left over from PAR-177.
+- **The preview APK is arm64 only** (`eas.json`), which is what the Pixel is. Production builds are unchanged.
+- With PAR-180, the Android JavaScript bundle goes from 4,548 KB to 4,471 KB minified, and 2,430 to 2,409 modules. Most of the rest is React Native, Reanimated and Expo Router.
+- Not done: Reanimated's direct path for transforms (`docs/perf/baseline-2026-11-17.md`, point 8). It may break presses, so it needs the phone.
+- **Tested:** `health-tab.test.ts`.
+- Not yet checked on the physical Android device.
+
 ## PAR-180: Hermes and the assistant connection are removed (2026-12-30)
 Decided by Daniel. The app could connect to Hermes (or another server) and ask it for a plan for a goal. That connection, its settings screen, the plan-approval sheet, the monthly spend limit and `packages/agent` are gone.
 - **Kept:** goals, their tasks, "Done when", and confirming a goal. Add a goal's tasks with "Add a task".

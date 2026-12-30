@@ -2,7 +2,7 @@
  * Hooks that run the scheduler package over the current state.
  * The UI never computes rankings itself; it only renders what these return.
  */
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 import { shallow } from 'zustand/vanilla/shallow';
 import {
@@ -11,7 +11,7 @@ import {
 } from '@parabolic/scheduler';
 import { addDays, dateKey, dayDiff, startOfDay, type Id, type Instant } from '@parabolic/shared';
 import { timed } from './marks';
-import { useStore } from './store';
+import { useStore, type AppStore } from './store';
 import { reviewQueue, reviewSuggestions, type ReviewItem } from './review';
 import { sameJson } from './stable';
 import { buildDayItems, type DayItem } from './timeline';
@@ -66,6 +66,24 @@ const none = () => null;
 /** The engine input only while `on`; while off, no change to the store re-renders the caller. */
 export function useEngineInputWhile(on: boolean): EngineInput | null {
   return useStore<EngineInput | null>(on ? inputFor : none);
+}
+
+/** What Health is worked out from. A change to anything else (a toast, a filter) does not concern it. */
+const HEALTH_READS = ['tasks', 'sessions', 'recommendations', 'samples', 'reports', 'demo', 'selectedDay', 'now', 'settings', 'events', 'projects', 'lastProjectId'] as const satisfies readonly (keyof AppStore)[];
+
+/**
+ * The store as Health reads it. While `on` is false it holds still, so a page kept off screen costs nothing when the
+ * clock ticks or the day changes; it catches up when it is shown again.
+ */
+export function useHealthWorld(on: boolean): { s: AppStore; input: EngineInput; capacity: CapacityEstimate } {
+  const [s, setS] = useState(useStore.getState);
+  useEffect(() => {
+    if (!on) return;
+    const read = (next: AppStore) => setS(held => (HEALTH_READS.some(k => held[k] !== next[k]) ? next : held));
+    read(useStore.getState());
+    return useStore.subscribe(read);
+  }, [on]);
+  return useMemo(() => { const input = inputFor(s); return { s, input, capacity: cachedRank(input).capacity }; }, [s]);
 }
 
 /** The planning horizon every view reads from. */
@@ -128,23 +146,10 @@ export function useTopRanked(): { id: Id; title: string; estimateMin: number; re
   }));
 }
 
-export function usePlan(days = 2) {
-  const input = useEngineInput();
-  return useMemo(() => timed('engine.plan_unbudgeted', () => planDays(input, days)), [input, days]);
-}
-
 export function usePendingAdjustments() {
   const input = useEngineInput();
   const decided = useStore(st => st.recommendations);
   return useMemo(() => cachedAdjustments(input).filter(r => !decided.some(d => d.id === r.id)), [input, decided]);
-}
-
-/** Everything the review row on Home holds: adjustments waiting for approval, then "start now" for the top task. */
-export function useReviewSuggestions() {
-  const input = useEngineInput();
-  const pending = usePendingAdjustments();
-  const decided = useStore(st => st.recommendations);
-  return useMemo(() => reviewSuggestions(pending, cachedRecommendNow(input), decided, input.now, input.settings.timeZone), [pending, input, decided]);
 }
 
 let reviewQueueCache: { input: EngineInput; recommendations: ReviewQueueSlices['recommendations']; out: ReviewItem[] } | undefined;
