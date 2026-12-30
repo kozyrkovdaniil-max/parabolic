@@ -79,12 +79,10 @@ afterEach(() => {
 
 export async function world() {
   const { useStore } = await import('@/state/store');
-  const { useHolding } = await import('@/state/holding-store');
   const { MainPager } = await import('@/components/main-pager');
   const { ToastHost } = await import('@/components/toast');
   const start = () => {
     useStore.setState(useStore.getInitialState(), true);
-    useHolding.setState(useHolding.getInitialState(), true);
     useStore.getState().setDemo(true);
     useStore.getState().setStorage('memory');
   };

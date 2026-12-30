@@ -41,7 +41,7 @@ describe('a first launch with nothing in it', () => {
     expect(buildActivity({ now: NOW, tz: TZ, tasks: [], sessions: [], recs: [], pending: [], events: [], reports: [] }).map(i => i.kind)).toEqual(['checkin']);
     expect(dayStats({ day: NOW, tz: TZ, tasks: [], sessions: [], recs: [] })).toBeDefined();
     expect(estimateOver({ now: NOW, tz: TZ, tasks: [], sessions: [], days: 14 })).toEqual({ avgOverPlan: null, sessions: 0 });
-    expect(dueAndWaiting({ now: NOW, tz: TZ, tasks: [], handoffs: [] })).toEqual({ due: [], waiting: [] });
+    expect(dueAndWaiting({ now: NOW, tz: TZ, tasks: [] })).toEqual({ due: [], waiting: [] });
   });
 });
 

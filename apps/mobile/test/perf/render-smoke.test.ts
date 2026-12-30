@@ -3,6 +3,7 @@ import type { ReactTestInstance, ReactTestRenderer } from 'react-test-renderer';
 import { expect, it, vi } from 'vitest';
 import { addDays } from '@parabolic/shared';
 import { flushFrames, withMounted, world } from './setup';
+import { PAGE } from '../../src/components/pages';
 
 it('mounts Home and its deferred Timeline in Node, with nothing made up beside them', async () => {
   const { start, App } = await world();
@@ -13,7 +14,7 @@ it('mounts Home and its deferred Timeline in Node, with nothing made up beside t
     await flushFrames();
     const hasControl = (label: string) => tree.root.findAll(node => node.props.accessibilityLabel === label).length > 0;
     expect(hasControl('Next')).toBe(true);
-    // Labs is off here, as in a default build: no Holding co. page, and no Delegate in the plus menu.
+    // No Holding co. page, and no Delegate in the plus menu.
     expect(hasControl('Who works for you: the org chart')).toBe(false);
     const fab = tree.root.findAll(n => Array.isArray(n.props.items) && 'onAdd' in n.props)[0]!;
     expect((fab.props.items as { key: string }[]).map(a => a.key)).toEqual(['event', 'focus', 'next']);
@@ -21,33 +22,17 @@ it('mounts Home and its deferred Timeline in Node, with nothing made up beside t
   });
 });
 
-it('stays on Home when something asks for the Holding co. page', async () => {
+it('opens the Timeline and returns Home when something asks for those pages', async () => {
   const { useStore, start, App } = await world();
   start();
   await withMounted(createElement(App), async tree => {
     await flushFrames();
-    const page = () => tree.root.findAll(n => 'onAtlas' in n.props)[0]!.props.page as number;
-    await act(async () => { useStore.getState().requestPage(2); });
-    expect(page()).toBe(2);
-    await act(async () => { useStore.getState().requestPage(0); });
-    expect(page()).toBe(1);
+    const page = () => tree.root.findAll(n => 'onSearch' in n.props && 'onPage' in n.props)[0]!.props.page as number;
+    await act(async () => { useStore.getState().requestPage(PAGE.timeline); });
+    expect(page()).toBe(PAGE.timeline);
+    await act(async () => { useStore.getState().requestPage(PAGE.home); });
+    expect(page()).toBe(PAGE.home);
   });
-});
-
-it('hides briefs waiting for an assistant on the Due page', async () => {
-  const { useStore, start, App } = await world();
-  const { useHandoffs } = await import('@/state/handoffs');
-  start();
-  const task = useStore.getState().tasks.find(t => t.status === 'todo')!;
-  useHandoffs.getState().save({ id: 'h1', kind: 'task', taskId: task.id, title: 'A brief that waits', autonomy: 'draft', shares: { notes: false, deadline: false }, savedAt: useStore.getState().now });
-  await withMounted(createElement(App), async tree => {
-    await flushFrames();
-    // Home builds the pages above and below it a moment after it appears.
-    await act(() => { vi.advanceTimersByTime(1300); });
-    expect(JSON.stringify(tree.toJSON())).toMatch(/Coming up\./);
-    expect(JSON.stringify(tree.toJSON())).not.toMatch(/A brief that waits|Open Delegate/);
-  });
-  useHandoffs.setState(useHandoffs.getInitialState(), true);
 });
 
 it('keeps demo switches and the benchmark out of Settings, and keeps Timings', async () => {
@@ -99,7 +84,7 @@ async function onHome(run: (tree: ReactTestRenderer, at: () => { days: number; p
 
 const toTimeline = async () => {
   const { useStore } = await import('@/state/store');
-  await act(async () => { useStore.getState().requestPage(2); });
+  await act(async () => { useStore.getState().requestPage(PAGE.timeline); });
   await flushFrames();
 };
 
@@ -119,7 +104,7 @@ it('builds only the showing day while Home is on screen', async () => {
 it('builds the neighbouring days two frames after the Timeline comes into view', async () => {
   await onHome(async (_tree, at) => {
     const { useStore } = await import('@/state/store');
-    await act(async () => { useStore.getState().requestPage(2); });
+    await act(async () => { useStore.getState().requestPage(PAGE.timeline); });
     await flushFrames(1);
     expect(at().pages).toBe(1);
     await flushFrames();
@@ -223,7 +208,7 @@ it('builds the side panel only when it is first opened', async () => {
 it('cancels the waiting work when the Timeline is taken away first', async () => {
   await onHome(async () => {
     const { useStore } = await import('@/state/store');
-    await act(async () => { useStore.getState().requestPage(2); });
+    await act(async () => { useStore.getState().requestPage(PAGE.timeline); });
   });
   await flushFrames(); // the carousel's frame was cancelled, so nothing runs on the unmounted tree
 });

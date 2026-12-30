@@ -20,9 +20,9 @@ function nameOf(f: Fiber): string | null {
   return null;
 }
 
-/** The three screens of the main pager. Renders are also counted per screen, by the nearest of these above a component. */
+/** The screens of the main pager counted here. Renders are also counted per screen, by the nearest of these above a component. */
 // The React Compiler appends a digit to some names ('DayPage2'), so the digit is ignored.
-const SCREENS = new Set(['HomePage', 'DayPage', 'HoldingPage']);
+const SCREENS = new Set(['HomePage', 'DayPage']);
 const screenOf = (name: string) => { const n = name.replace(/\d+$/, ''); return SCREENS.has(n) ? n : null; };
 
 export interface Tally { commits: number; renders: Map<string, number>; mounts: Map<string, number>; /** Renders by screen ('Pager' for what sits above them), then by component name. */ screens: Map<string, Map<string, number>> }

@@ -1,5 +1,7 @@
 # Development round 6 (29 Dec 2026) implementation plan
 
+> PAR-184 (30 Dec 2026): the Holding co. and Delegate demo screens were removed from the app. They are archived on `archive/labs-demo-screens`.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: use superpowers:subagent-driven-development or superpowers:executing-plans, task by task. Steps use checkboxes.
 
 **Goal:** make Parabolic safe and complete enough for Daniel to use every day on the Pixel, and cut by a third or more what a launch evaluates and builds.

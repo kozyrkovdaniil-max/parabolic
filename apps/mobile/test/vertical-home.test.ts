@@ -64,33 +64,26 @@ describe('dueAndWaiting', () => {
   ];
 
   it('lists open deadlines soonest first, grouped by when they fall', () => {
-    const r = dueAndWaiting({ now: NOW, tz: TZ, tasks, handoffs: [] });
+    const r = dueAndWaiting({ now: NOW, tz: TZ, tasks });
     expect(r.due.map(d => [d.title, d.group, d.when])).toEqual([
       ['Late', 'overdue', 'Overdue'], ['Tonight', 'today', '18:00'], ['Tomorrow', 'tomorrow', 'Tomorrow'], ['Friday', 'week', 'Fri'], ['Later', 'later', '30 Oct'],
     ]);
   });
 
   it('says how much work is left and when it starts if the person set a start', () => {
-    const r = dueAndWaiting({ now: NOW, tz: TZ, tasks, handoffs: [] });
+    const r = dueAndWaiting({ now: NOW, tz: TZ, tasks });
     expect(r.due.find(d => d.title === 'Tonight')?.note).toBe('1h 30m of work');
     expect(r.due.find(d => d.title === 'Tomorrow')?.note).toBe('1h of work, starts tomorrow 10:00');
   });
 
-  it('waits on saved briefs for open tasks and on unfinished tasks it depends on', () => {
-    const handoffs = [
-      { id: 'h:Friday', kind: 'task' as const, title: 'Friday', taskId: 'Friday', savedAt: T(8, 0) },
-      { id: 'h:Done', kind: 'task' as const, title: 'Done', taskId: 'Done', savedAt: T(8, 0) },
-      { id: 'm1', kind: 'make' as const, title: 'A deck', savedAt: T(8, 0) },
-    ];
-    const r = dueAndWaiting({ now: NOW, tz: TZ, tasks, handoffs });
+  it('waits on unfinished tasks it depends on', () => {
+    const r = dueAndWaiting({ now: NOW, tz: TZ, tasks });
     expect(r.waiting.map(w => [w.title, w.on])).toEqual([
-      ['Friday', 'Brief saved today. No assistant is connected yet.'],
-      ['A deck', 'Brief saved today. No assistant is connected yet.'],
       ['Blocked', 'Waits on Tonight'],
     ]);
   });
 
   it('is empty on a first launch', () => {
-    expect(dueAndWaiting({ now: NOW, tz: TZ, tasks: [], handoffs: [] })).toEqual({ due: [], waiting: [] });
+    expect(dueAndWaiting({ now: NOW, tz: TZ, tasks: [] })).toEqual({ due: [], waiting: [] });
   });
 });

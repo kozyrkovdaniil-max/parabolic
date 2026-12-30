@@ -15,7 +15,6 @@ const ITEMS = [
   { key: 'event', title: 'Add an event', subtitle: 'Fixed in your plan', icon: icon('▦') },
   { key: 'focus', title: 'Start focus', subtitle: 'Nothing ranked right now', icon: icon('▶') },
   { key: 'next', title: 'Next actions', subtitle: 'Ranked for your energy', icon: icon('≋') },
-  { key: 'delegate', title: 'Delegate', subtitle: 'Hand a task to an assistant', icon: icon('→') },
 ];
 
 export default function LiquidFabDemo() {

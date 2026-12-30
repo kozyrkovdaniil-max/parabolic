@@ -1,4 +1,4 @@
-import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import { startTransition, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BackHandler, Dimensions, Platform, StyleSheet, View, useWindowDimensions, type DimensionsPayload } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, type SharedValue } from 'react-native-reanimated';
 import { GestureDetector, usePanGesture, type PanGestureConfig } from 'react-native-gesture-handler';
@@ -22,15 +22,8 @@ import { mainBlurTarget } from '@/design/blur-target';
 import { afterFirstFrame } from '@/state/defer';
 import { useStore } from '@/state/store';
 
-// Required under the flag written out, so a build without labs has no Holding co. code in it.
-let HoldingPage: ComponentType | null = null;
-if (process.env.EXPO_PUBLIC_PARABOLIC_LABS === '1') {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  HoldingPage = (require('./holding/holding-page') as typeof import('./holding/holding-page')).HoldingPage;
-}
-
 /**
- * The main screens side by side: Holding co. (your AI-led organisation), Home (the brief), Day (timeline + energy) and Health.
+ * The main screens side by side: Home (the brief), Day (timeline + energy) and Health.
  * A horizontal pan pages between them; it fails on vertical movement, so the Home
  * calendar's collapse drag and the Day timeline's scroll keep working. On the Timeline
  * a sideways swipe changes the days instead, and only a swipe from the left edge pages back.
@@ -38,7 +31,7 @@ if (process.env.EXPO_PUBLIC_PARABOLIC_LABS === '1') {
 export function MainPager() {
   const { width: W, height: H } = useWindowDimensions();
   const landscape = W > H;
-  const pos = useSharedValue<number>(PAGE.home); // 0 Holding co., 1 Home, 2 Timeline, 3 Health; fractional while dragging
+  const pos = useSharedValue<number>(PAGE.home); // 0 Home, 1 Timeline, 2 Health; fractional while dragging
   const start = useSharedValue(0);
   const [page, setPage] = useState<number>(PAGE.home);
   // Built on the first visit and kept, so a person who never opens Health never pays for it.
@@ -52,7 +45,7 @@ export function MainPager() {
   const [quickCreating, setQuickCreating] = useState(false);
   const blurTarget = mainBlurTarget;
   const path = usePathname();
-  // The app opens on Home. The two pages beside it are built once Home has been drawn, as work React may pause
+  // The app opens on Home. The Timeline beside it is built once Home has been drawn, as work React may pause
   // for a touch, so the first frame pays for one screen and not three.
   const [beside, setBeside] = useState(false);
   useEffect(() => afterFirstFrame(() => startTransition(() => setBeside(true))), []);
@@ -146,7 +139,6 @@ export function MainPager() {
   }, [page, vpage, goTo]);
 
   const track = useAnimatedStyle(() => ({ transform: [{ translateX: -pos.value * W }] }));
-  const holdingPage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.holding, W));
   const homePage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.home, W));
   const timelinePage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.timeline, W));
   const healthPage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.health, W));
@@ -159,7 +151,6 @@ export function MainPager() {
         <BlurTargetView ref={blurTarget} style={styles.root}>
           <GestureDetector gesture={pan}>
             <Animated.View style={[styles.track, { width: W * (LAST_PAGE + 1) }, track]}>
-              <Animated.View style={[{ width: W }, holdingPage]}>{beside && HoldingPage && <HoldingPage />}</Animated.View>
               <Animated.View style={[{ width: W }, homePage]}><HomePage collapse={collapse} lock={weekLock} vpos={vpos} pagerPos={pos} onVPage={setVPage} onPage={goTo} /></Animated.View>
               <Animated.View style={[{ width: W }, timelinePage]}>{beside && <DayPage subscribeFocus={subscribeTimelineFocus} subscribeInView={subscribeTimelineInView} onQuickCreate={setQuickCreating} />}</Animated.View>
               <Animated.View style={[{ width: W }, healthPage]}>{healthUsed && <HealthPage pager={pos} shown={page === PAGE.health} />}</Animated.View>
@@ -173,7 +164,7 @@ export function MainPager() {
           </GestureDetector>
         )}
         {/* A draft event's sheet takes the bottom of the screen, as in Google Calendar: no plus or page pill under it. */}
-        {!landscape && !quickCreating && <PagerIndicator pos={pos} page={page} bottom={home.layout.fabBottom + (home.layout.fab - 46) / 2} onSearch={() => router.push('/search')} onAtlas={() => router.push('/delegate')} onPage={goTo} />}
+        {!landscape && !quickCreating && <PagerIndicator pos={pos} page={page} bottom={home.layout.fabBottom + (home.layout.fab - 46) / 2} onSearch={() => router.push('/search')} onPage={goTo} />}
       </VoiceFab>
       <RotationVeil veil={veil} />
     </View>

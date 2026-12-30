@@ -55,13 +55,8 @@ const PATHS: Record<string, string> = {
   undo: 'M9 7.5L4.5 12 9 16.5M5 12h9.5a5 5 0 0 1 0 10H12',
   fast: 'M4.5 7v10l7-5zM12.5 7v10l7-5z',
   send: 'M5 12h13M13 6.5l5.5 5.5-5.5 5.5',
-  org: 'M10.5 3h3A1.5 1.5 0 0 1 15 4.5v2A1.5 1.5 0 0 1 13.5 8h-3A1.5 1.5 0 0 1 9 6.5v-2A1.5 1.5 0 0 1 10.5 3zM4.5 16h3A1.5 1.5 0 0 1 9 17.5v2A1.5 1.5 0 0 1 7.5 21h-3A1.5 1.5 0 0 1 3 19.5v-2A1.5 1.5 0 0 1 4.5 16zM16.5 16h3a1.5 1.5 0 0 1 1.5 1.5v2a1.5 1.5 0 0 1-1.5 1.5h-3a1.5 1.5 0 0 1-1.5-1.5v-2a1.5 1.5 0 0 1 1.5-1.5zM12 8v4M6 16v-2h12v2',
-  branch: 'M7 4v10M7 14a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM17 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6zM17 10c0 4-10 2-10 6',
-  pencil: 'M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19zM14 7l3 3',
   spark: 'M12 3l1.9 5.6L19.5 10l-5.6 1.9L12 17.5l-1.9-5.6L4.5 10l5.6-1.4z',
-  chat: 'M5 6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v6a2.5 2.5 0 0 1-2.5 2.5H11l-4 3.5V15h-.5A2.5 2.5 0 0 1 4 12.5z',
   tasks: 'M10 7h10M10 12h10M10 17h10M4 7.5l1.3 1.3L8 6M4 12.5l1.3 1.3L8 11M4 17.5l1.3 1.3L8 16',
-  make: 'M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19zM14 7l3 3',
   mic: 'M12 4a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V7a3 3 0 0 1 3-3zM6.5 11.5a5.5 5.5 0 0 0 11 0M12 17v3',
   waves: 'M5 10v4M8.5 7v10M12 4.5v15M15.5 8v8M19 10.5v3',
   more2: 'M6 12h.01M12 12h.01M18 12h.01',
@@ -246,10 +241,6 @@ export function Note({ children }: { children: ReactNode }) {
   return <T v="caption" c={paper.color.textTertiary} style={{ paddingHorizontal: 4 }}>{children}</T>;
 }
 
-export function SectionTitle({ children }: { children: string }) {
-  return <Text style={styles.section} accessibilityRole="header">{children}</Text>;
-}
-
 export function Tag({ label }: { label: string }) {
   return (
     <View style={styles.tag}>
@@ -339,7 +330,6 @@ const styles = StyleSheet.create({
   dot: { width: 7, height: 7, borderRadius: 4 },
   demo: { backgroundColor: paper.color.surfaceChip, borderRadius: 999, paddingHorizontal: 10, paddingVertical: 5 },
   back: { width: HIT, height: HIT, borderRadius: 999, backgroundColor: paper.color.surfaceSolid, alignItems: 'center', justifyContent: 'center' },
-  section: { color: paper.color.textPrimary, fontSize: 20, fontWeight: '800', letterSpacing: -0.4, marginTop: 24, marginBottom: 4 },
   tag: { backgroundColor: paper.color.surfaceChip, borderRadius: 999, paddingHorizontal: 10, height: 24, justifyContent: 'center' },
   track: { height: 6, borderRadius: 3, backgroundColor: paper.color.surfaceChip, overflow: 'hidden' },
   fill: { height: 6, borderRadius: 3, backgroundColor: paper.color.accentCobalt },

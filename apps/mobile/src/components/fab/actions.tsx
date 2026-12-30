@@ -8,13 +8,12 @@ import { PAGE } from '@/components/pages';
 import { home } from '@/design/home-tokens';
 import { requestQuickCreate } from '@/state/create-focus';
 import { useTopTask } from '@/state/engine';
-import { LABS } from '@/state/labs';
 import { useStore } from '@/state/store';
 import { DICTATION_PROBLEM } from '@/voice/dictation';
 import { asr } from '../../../modules/parabolic-asr/src';
 
 export interface FabAction {
-  key: 'event' | 'focus' | 'next' | 'delegate';
+  key: 'event' | 'focus' | 'next';
   title: string;
   subtitle: string;
   icon: string;
@@ -49,7 +48,6 @@ export function useFabActions() {
       run: at => (top ? openFocus(top.id, at) : router.push('/feed')),
     },
     { key: 'next', title: 'Next actions', subtitle: 'Ranked for your energy', icon: 'layers', run: () => router.push('/feed') },
-    ...(LABS ? [{ key: 'delegate', title: 'Delegate', subtitle: 'Hand a task to an assistant', icon: 'send', run: () => router.push('/delegate') } satisfies FabAction] : []),
   ], [top]);
   const addTask = useCallback(() => create('task'), []);
   // The Voice screen offers the pack; where the module cannot run there is nothing to offer, only typing.

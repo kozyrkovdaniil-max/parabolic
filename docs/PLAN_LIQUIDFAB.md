@@ -1,5 +1,7 @@
 # LiquidFab: integration plan (PAR-173)
 
+> PAR-184 (30 Dec 2026): the Holding co. and Delegate demo screens were removed from the app. They are archived on `archive/labs-demo-screens`.
+
 **Goal:** Daniel's `LiquidFab` replaces the plus button, its dial and the walkie-talkie dock. Speech, the parser, the store actions and every safety rule stay as they are.
 
 **Supersedes** the UI half of `docs/PLAN_FAB.md`. Branch `dev/asr-tinyasr`, base `a2fc5ea`. No push, no Gradle or NDK here. Skia is native, so this needs a **new development build** (made on the VPS).
@@ -24,7 +26,7 @@ LiquidFab owns the phase and the gesture. The session never sets a phase; it can
 | Prop | Wiring |
 | --- | --- |
 | `children` | The three pages, the edge strip and `PagerIndicator`, so all of it recedes. `RotationVeil` stays outside, on top. |
-| `items` (bottom first, max 6) | `event`, `focus`, `next`, and `delegate` in Labs. With "Add a task" on the pill that is at most 5 actions, so **nothing overflows**. |
+| `items` (bottom first, max 6) | `event`, `focus` and `next`. With "Add a task" on the pill that is 4 actions, so **nothing overflows**. |
 | `onAdd` | Timeline + quick create, as today's "Add a task". |
 | `onSelect(key, at)` | Runs the same action as today. `at` is the finger's point, which Focus opens from. |
 | `level` | The shared value `useDictation` already drives from the native `onLevel` RMS (100 ms), smoothed on the UI thread by `withMomentum`. LiquidFab samples it every 46 ms. |

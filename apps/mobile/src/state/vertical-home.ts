@@ -41,10 +41,7 @@ export function todayAgenda(a: { now: Instant; items: DayItem[]; rain: { start: 
 
 export type DueGroup = 'overdue' | 'today' | 'tomorrow' | 'week' | 'later';
 export interface DueRow { id: string; title: string; deadline: Instant; group: DueGroup; when: string; note: string }
-export interface WaitRow { id: string; taskId?: string; title: string; on: string }
-/** The parts of a saved delegation brief this page reads. */
-export interface SavedBrief { id: string; kind: 'task' | 'make'; title: string; taskId?: string; savedAt: Instant }
-
+export interface WaitRow { id: string; taskId: string; title: string; on: string }
 /** Short day words for the page above Home: a clock time today, "Tomorrow", a weekday this week, otherwise a date. */
 function dayWord(t: Instant, now: Instant, tz: string): string {
   const d = dayDiff(now, t, tz);
@@ -64,9 +61,9 @@ function startWord(t: Instant, now: Instant, tz: string): string {
 
 /**
  * Swipe down from Home: what is due and what is waiting on something else. Deadlines are open tasks, soonest first.
- * Waiting is a brief saved for an assistant (nothing is sent until one is connected) or a task whose prerequisite is unfinished.
+ * Waiting is a task whose prerequisite is unfinished.
  */
-export function dueAndWaiting(a: { now: Instant; tz: string; tasks: Task[]; handoffs: SavedBrief[] }): { due: DueRow[]; waiting: WaitRow[] } {
+export function dueAndWaiting(a: { now: Instant; tz: string; tasks: Task[] }): { due: DueRow[]; waiting: WaitRow[] } {
   const { now, tz } = a;
   const open = (t: Task) => t.status === 'todo' || t.status === 'in_progress';
   const byId = new Map(a.tasks.map(t => [t.id, t]));
@@ -80,17 +77,10 @@ export function dueAndWaiting(a: { now: Instant; tz: string; tasks: Task[]; hand
       const starts = at != null && at > now ? `, starts ${startWord(at, now, tz)}` : '';
       return { id: t.id, title: t.title, deadline: t.deadline, group, when: group === 'overdue' ? 'Overdue' : dayWord(t.deadline, now, tz), note: `${formatDuration(t.estimateMin)} of work${starts}` };
     });
-  const briefs = a.handoffs
-    .filter(h => h.kind === 'make' || (h.taskId != null && byId.has(h.taskId) && open(byId.get(h.taskId)!)))
-    .map(h => {
-      const d = dayDiff(h.savedAt, now, tz);
-      const when = d === 0 ? 'today' : d === 1 ? 'yesterday' : `${d} days ago`;
-      return { id: h.id, taskId: h.taskId, title: h.title, on: `Brief saved ${when}. No assistant is connected yet.` };
-    });
   const blocked = a.tasks.flatMap(t => {
     if (!open(t)) return [];
     const blocker = t.dependsOn.map(id => byId.get(id)).find(b => b != null && open(b));
     return blocker ? [{ id: `b:${t.id}`, taskId: t.id, title: t.title, on: `Waits on ${blocker.title}` }] : [];
   });
-  return { due, waiting: [...briefs, ...blocked] };
+  return { due, waiting: blocked };
 }

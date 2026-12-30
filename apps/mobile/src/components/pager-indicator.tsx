@@ -4,21 +4,20 @@ import { Icon } from '@/design/primitives';
 import { home } from '@/design/home-tokens';
 import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
-import { LABS } from '@/state/labs';
 import { Press } from './press';
 import { FIRST_PAGE, PAGE } from './pages';
 
 const TABS = [
-  { page: PAGE.holding, name: 'Holding' }, { page: PAGE.home, name: 'Home' }, { page: PAGE.timeline, name: 'Day' }, { page: PAGE.health, name: 'Health' },
-].filter(t => LABS || t.page !== PAGE.holding);
+  { page: PAGE.home, name: 'Home' }, { page: PAGE.timeline, name: 'Day' }, { page: PAGE.health, name: 'Health' },
+];
 const PAD = 3;
 
 /**
  * The main pages as named tabs, with search beside them. The thumb is a function of the pager position `pos`, so it
- * follows the finger and reverses exactly. On Holding co. (labs only) the round button asks Atlas instead of searching.
+ * follows the finger and reverses exactly.
  */
-export function PagerIndicator({ pos, page, bottom, onSearch, onAtlas, onPage }: {
-  pos: SharedValue<number>; page: number; bottom: number; onSearch(): void; onAtlas(): void; onPage(n: number): void;
+export function PagerIndicator({ pos, page, bottom, onSearch, onPage }: {
+  pos: SharedValue<number>; page: number; bottom: number; onSearch(): void; onPage(n: number): void;
 }) {
   const tabW = useSharedValue(0);
   const onLayout = (e: LayoutChangeEvent) => tabW.set((e.nativeEvent.layout.width - PAD * 2) / TABS.length);
@@ -26,16 +25,15 @@ export function PagerIndicator({ pos, page, bottom, onSearch, onAtlas, onPage }:
     width: tabW.get(),
     transform: [{ translateX: Math.max(0, Math.min(TABS.length - 1, pos.get() - FIRST_PAGE)) * tabW.get() }],
   }));
-  const atlas = page === PAGE.holding;
   return (
     <View pointerEvents="box-none" style={[styles.wrap, { bottom }]}>
       <View style={styles.tabs} accessibilityRole="tablist" onLayout={onLayout}>
         <Animated.View pointerEvents="none" style={[styles.thumb, thumb]} />
         {TABS.map(t => <Tab key={t.page} name={t.name} at={t.page} on={t.page === page} pos={pos} onPage={onPage} />)}
       </View>
-      <Press accessibilityRole="button" accessibilityLabel={atlas ? 'Ask Atlas' : 'Search'} accessibilityHint={atlas ? 'Opens Delegate' : undefined}
-        onPress={() => { haptic.tap(); if (atlas) onAtlas(); else onSearch(); }} style={styles.round}>
-        <Icon n={atlas ? 'spark' : 'search'} s={18} />
+      <Press accessibilityRole="button" accessibilityLabel="Search"
+        onPress={() => { haptic.tap(); onSearch(); }} style={styles.round}>
+        <Icon n="search" s={18} />
       </Press>
     </View>
   );

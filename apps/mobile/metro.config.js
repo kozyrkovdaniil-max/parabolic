@@ -1,4 +1,3 @@
-const path = require('node:path');
 const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
@@ -31,18 +30,6 @@ config.resolver.resolveRequest = (context, name, platform) =>
   isLeftOut(name, context.originModulePath)
     ? { type: 'empty' }
     : (upstream ?? context.resolveRequest)(context, name, platform);
-
-/**
- * A production build without labs has no Holding co. or Delegate routes (PAR-167). Development keeps the files, so
- * typed routes stay the same; `app/+native-intent.ts` turns links to them away in both.
- */
-if (process.env.EXPO_PUBLIC_PARABOLIC_LABS !== '1' && process.env.NODE_ENV === 'production') {
-  const app = path.join(__dirname, 'src/app').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const theirs = [config.resolver.blockList ?? []].flat();
-  // Metro joins the entries into one expression, so their flags have to match.
-  const hidden = new RegExp(`^${app}[\\\\/](holding[\\\\/].*|delegate\\.tsx|delegate-brief\\.tsx)$`, theirs[0]?.flags);
-  config.resolver.blockList = [...theirs, hidden];
-}
 
 // Not enumerable, so Metro does not warn about an option it does not know.
 module.exports = Object.defineProperty(config, 'leftOut', { value: leftOut });

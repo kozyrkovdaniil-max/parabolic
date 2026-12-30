@@ -13,8 +13,6 @@ import { paper } from '@/design/paper-tokens';
 import { useDayPlan, useRanking } from '@/state/engine';
 import { buildDayItems } from '@/state/timeline';
 import { dueAndWaiting, todayAgenda, type AgendaRow } from '@/state/vertical-home';
-import { useHandoffs } from '@/state/handoffs';
-import { LABS } from '@/state/labs';
 import { useStore } from '@/state/store';
 import { useWeather } from '@/state/weather';
 import { rainToday, rainWindows, umbrellaText } from '@/weather/rain';
@@ -116,9 +114,8 @@ function AgendaRowView({ row, tz }: { row: AgendaRow; tz: string }) {
 export const DuePage = memo(function DuePage({ edge }: { edge: Edge }) {
   const insets = useSafeAreaInsets();
   const { now, tz, tasks } = useStore(useShallow(s => ({ now: s.now, tz: s.settings.timeZone, tasks: s.tasks })));
-  const handoffs = useHandoffs(s => s.handoffs);
   const scroll = useEdgeScroll(edge);
-  const { due, waiting } = useMemo(() => dueAndWaiting({ now, tz, tasks, handoffs: LABS ? handoffs : [] }), [now, tz, tasks, handoffs]);
+  const { due, waiting } = useMemo(() => dueAndWaiting({ now, tz, tasks }), [now, tz, tasks]);
   const soon = due.filter(d => d.group !== 'later').length;
   const overdue = due.filter(d => d.group === 'overdue').length;
   const clauses: Part[][] = [];
@@ -147,8 +144,8 @@ export const DuePage = memo(function DuePage({ edge }: { edge: Edge }) {
           <View style={[styles.list, due.length > 0 && { marginTop: 40 }]}>
             {waiting.map((w, i) => (
               <LedgerRow key={w.id} lane={i === 0 ? 'Waiting' : ''} laneWidth={LANE} title={w.title} detail={w.on}
-                onPress={() => (w.taskId ? openTask(w.taskId) : (haptic.tap(), router.push('/delegate')))}
-                label={`${w.title}. ${w.on}. ${w.taskId ? 'Open task.' : 'Open Delegate.'}`} />
+                onPress={() => openTask(w.taskId)}
+                label={`${w.title}. ${w.on}. Open task.`} />
             ))}
           </View>
         )}

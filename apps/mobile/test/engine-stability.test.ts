@@ -3,18 +3,12 @@ import { create, type ReactTestRenderer } from 'react-test-renderer';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { demoWorld } from '@parabolic/fixtures';
 import { HOUR, MINUTE, addDays } from '@parabolic/shared';
-import { useOrg, useShippedThisWeek } from '../src/components/holding/hooks';
 import {
   capacityAtNow, currentEngineInput, useCapacityValue, useDayBudget, useDayBuffers, useDayItems, useDayPlan, useEnergyCurve, useHasRecovery, useReviewQueue, useTopRanked, useTopTask,
 } from '../src/state/engine';
-import { demoSource, type Mission } from '../src/state/holding';
-import { useHolding } from '../src/state/holding-store';
 import { clearMarks, markSummaries, setMarksOn } from '../src/state/marks';
 import { useStore } from '../src/state/store';
 
-// The unit suite has no mobile path aliases. Load the same stores for the Holding hooks.
-vi.mock('@/state/holding', () => import('../src/state/holding'));
-vi.mock('@/state/holding-store', () => import('../src/state/holding-store'));
 vi.mock('@/state/store', () => import('../src/state/store'));
 vi.mock('@/design/motion', () => ({ haptic: { tick: vi.fn() } }));
 
@@ -44,7 +38,6 @@ beforeEach(() => {
     if (!String(message).includes('react-test-renderer is deprecated')) report(message, ...args);
   });
   useStore.setState({ ...useStore.getInitialState(), ...world, demo: true });
-  useHolding.setState(useHolding.getInitialState());
   setMarksOn(true);
   clearMarks();
 });
@@ -155,42 +148,6 @@ it('refreshes health and plan snapshots after leaving and reloading a demo world
   act(() => { useStore.getState().reset(); });
   expect(recovery.value).toBe(true);
   expect(plan.value?.some(block => block.taskId || block.eventId)).toBe(true);
-});
-
-it('loads a missing org at the current time and leaves its consumer idle on ticks', () => {
-  const load = vi.fn(demoSource.load);
-  useHolding.setState({ source: { load } });
-  const org = observe(useOrg);
-  expect(org.value).not.toBeNull();
-  expect(load.mock.calls).toEqual([[world.now]]);
-  const renders = org.renders;
-  act(() => { useStore.getState().syncClock(world.now + 5 * MINUTE); });
-  expect(org.renders).toBe(renders);
-  act(() => { useHolding.setState({ org: null }); });
-  expect(load.mock.calls).toEqual([[world.now], [world.now + 5 * MINUTE]]);
-  expect(org.value).not.toBeNull();
-});
-
-it('keeps shipped missions through the inclusive cutoff and publishes edits with the same id', () => {
-  const doneAt = world.now - 7 * 24 * HOUR + 5 * MINUTE;
-  const mission: Mission = { id: 'ship', agentId: 'a', teamId: 't', title: 'Ship', state: 'completed', doneAt };
-  useHolding.setState({ org: { ...demoSource.load(world.now), missions: [mission] } });
-  const list = observe(() => {
-    const org = useOrg();
-    if (!org) throw new Error('expected a loaded org');
-    return useShippedThisWeek(org);
-  });
-  const before = list.value;
-  act(() => { useStore.getState().syncClock(world.now + 5 * MINUTE); });
-  expect(list.renders).toBe(1);
-  expect(list.value).toBe(before);
-  expect(list.value).toEqual([mission]);
-  const edited = { ...mission, title: 'Shipped update' };
-  act(() => { useHolding.setState({ org: { ...demoSource.load(world.now), missions: [edited] } }); });
-  expect(list.value).not.toBe(before);
-  expect(list.value[0]).toBe(edited);
-  act(() => { useStore.setState({ now: world.now + 5 * MINUTE + 1 }); });
-  expect(list.value).toEqual([]);
 });
 
 it('keeps useCapacityValue, yesterday useDayItems, and unaffected useDayBuffers stable across task completion', () => {

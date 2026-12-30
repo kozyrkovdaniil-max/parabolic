@@ -141,7 +141,7 @@ interface Actions {
   setChartHoldSeen(): void;
   addRecentSearch(q: string): void;
   clearRecentSearches(): void;
-  /** Asks the main pager to show Insights (0), Home (1) or Timeline (2); the pager clears it once it has moved. */
+  /** Asks the main pager to show Home (0), Timeline (1) or Health (2); the pager clears it once it has moved. */
   requestPage(page: PageIndex | null): void;
   /** Device mode only: move `now` to the device time; ignored on the demo clock. */
   syncClock(at: Instant): void;

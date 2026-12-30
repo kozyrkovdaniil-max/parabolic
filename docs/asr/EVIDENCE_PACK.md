@@ -1,5 +1,7 @@
 # TinyASR in Parabolic's walkie-talkie (push-to-talk): evidence and draft plan
 
+> PAR-184 (30 Dec 2026): the Holding co. and Delegate demo screens were removed from the app. They are archived on `archive/labs-demo-screens`.
+
 Prepared 30 Dec 2026 (Europe/Rome). Research only: no app code, native module, build or push was touched. Parabolic was read on `dev/r6-mvp` @ `361e8b4`.
 
 ## 1. Verified facts vs assumptions
