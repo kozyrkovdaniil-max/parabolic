@@ -42,7 +42,7 @@ describe('with labs off', () => {
   it('starts the pager at Home, keeping the page numbers', async () => {
     const { pages } = await build('');
     expect(pages.FIRST_PAGE).toBe(1);
-    expect(pages.PAGE).toEqual({ holding: 0, home: 1, timeline: 2 });
+    expect(pages.PAGE).toEqual({ holding: 0, home: 1, timeline: 2, health: 3 });
   });
 
   it('has no demo world to switch to', async () => {

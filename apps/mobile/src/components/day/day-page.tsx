@@ -430,7 +430,7 @@ export const DayPage = memo(function DayPage({ subscribeFocus, subscribeInView, 
       {/* The day fades out under the page pill and the FAB, as in Paper. */}
       <View pointerEvents="none" style={[styles.fade, landscape && styles.fadeLand]} />
       {landscape && <StatusBar hidden />}
-      {!landscape && view === 'day' && <SimulatedEnergyNote bottom={home.layout.fabBottom + 11} />}
+      {!landscape && view === 'day' && <SimulatedEnergyNote bottom={home.layout.fabBottom + home.layout.fab + 8} />}
       <DayHeaderSection
         landscape={landscape} barHidden={barHidden} top={insets.top} sideInset={sideInset}
         dataView={dataView} view={view} multi={multi} multiView={multiView}

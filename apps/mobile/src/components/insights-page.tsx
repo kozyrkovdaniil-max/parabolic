@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Press } from '@/components/press';
 import { router } from 'expo-router';
@@ -21,13 +21,15 @@ import { useStore } from '@/state/store';
 /**
  * Insights: what you did (performance) and how your body is doing against your own baseline (recovery).
  * Only what the app recorded; missing readings say "no data" and never lower your capacity.
+ * Also the body of the Health page, which gives it a `title`, a `lead` under the summary and more below the rows.
  * Opened from the readiness ring as its own screen; `onClose` draws the collapse control that sends it back into the ring.
  */
-export function InsightsPage({ pos, onClose, bare = false }: {
+export function InsightsPage({ pos, onClose, bare = false, title = 'Insights', lead, children }: {
   /** Drives the rings' draw-in: they draw when it is near 0. A screen that has just opened passes a value held at 0. */
   pos: SharedValue<number>; onClose?: () => void;
   /** No background of its own: it is drawn over a blur of Home. */
   bare?: boolean;
+  title?: string; lead?: ReactNode; children?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
   const { tasks, sessions, recs, samples, reports, demo } = useStore(useShallow(s => ({ tasks: s.tasks, sessions: s.sessions, recs: s.recommendations, samples: s.samples, reports: s.reports, demo: s.demo })));
@@ -86,11 +88,12 @@ export function InsightsPage({ pos, onClose, bare = false }: {
 
   return (
     <View style={styles.root}>
-    <Screen title="Insights" embedded bare={bare}>
+    <Screen title={title} embedded bare={bare}>
       <InsightRings rings={rings} readiness={capacity} pos={pos} />
       <Text style={styles.reason}>
         {reason.map((p, i) => <Text key={i} style={p.strong && styles.reasonStrong}>{p.text}</Text>)}
       </Text>
+      {lead}
       <View style={styles.strip} accessibilityRole="tablist">
         {week.map((d, i) => {
           const on = d === day;
@@ -109,6 +112,7 @@ export function InsightsPage({ pos, onClose, bare = false }: {
       <Press accessibilityRole="button" accessibilityLabel="See today in detail" onPress={() => { haptic.tap(); router.push('/insights-today'); }} style={styles.link}>
         <Text style={styles.linkText}>See today in detail</Text><Icon n="right" s={14} c={paper.color.accentCobalt} />
       </Press>
+      {children}
       <Note>Health data stays on this device. {demo ? 'Demo data: these readings are made up.' : samples.length ? 'Readings come from Health Connect.' : 'No health readings yet. Connect Health Connect in Profile → Health.'}</Note>
     </Screen>
       {onClose && (

@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurTargetView } from 'expo-blur';
 import { DayPage } from './day/day-page';
 import { VoiceFab } from './fab/voice-fab';
+import { HealthPage } from './health-page';
 import { HomePage } from './home/home-page';
 import { EDGE_ONLY_PAGES, EDGE_WIDTH, FIRST_PAGE, LAST_PAGE, PAGE, homeEdge } from './pages';
 import { HEADER_HEIGHT } from './day/timeline-header';
@@ -29,7 +30,7 @@ if (process.env.EXPO_PUBLIC_PARABOLIC_LABS === '1') {
 }
 
 /**
- * The three main screens side by side: Holding co. (your AI-led organisation), Home (the brief) and Day (timeline + energy).
+ * The main screens side by side: Holding co. (your AI-led organisation), Home (the brief), Day (timeline + energy) and Health.
  * A horizontal pan pages between them; it fails on vertical movement, so the Home
  * calendar's collapse drag and the Day timeline's scroll keep working. On the Timeline
  * a sideways swipe changes the days instead, and only a swipe from the left edge pages back.
@@ -37,9 +38,12 @@ if (process.env.EXPO_PUBLIC_PARABOLIC_LABS === '1') {
 export function MainPager() {
   const { width: W, height: H } = useWindowDimensions();
   const landscape = W > H;
-  const pos = useSharedValue<number>(PAGE.home); // 0 Holding co., 1 Home, 2 Timeline; fractional while dragging
+  const pos = useSharedValue<number>(PAGE.home); // 0 Holding co., 1 Home, 2 Timeline, 3 Health; fractional while dragging
   const start = useSharedValue(0);
   const [page, setPage] = useState<number>(PAGE.home);
+  // Built on the first visit and kept, so a person who never opens Health never pays for it.
+  const [healthUsed, setHealthUsed] = useState(false);
+  if (page === PAGE.health && !healthUsed) setHealthUsed(true);
   const collapse = useSharedValue(1); // the week card shows one week until it is dragged open (Paper: "Round 6d")
   const weekLock = useSharedValue(0); // 1 while a finger is on the calendar card
   const ignore = useSharedValue(0); // the current pager drag began on the card, or Home is showing Today or Due
@@ -141,6 +145,7 @@ export function MainPager() {
   const holdingPage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.holding, W));
   const homePage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.home, W));
   const timelinePage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.timeline, W));
+  const healthPage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.health, W));
   const fabInset = useMemo(() => (landscape ? { right: insets.right + 24, bottom: 16 } : undefined), [landscape, insets.right]);
 
   return (
@@ -153,6 +158,7 @@ export function MainPager() {
               <Animated.View style={[{ width: W }, holdingPage]}>{beside && HoldingPage && <HoldingPage />}</Animated.View>
               <Animated.View style={[{ width: W }, homePage]}><HomePage collapse={collapse} lock={weekLock} vpos={vpos} pagerPos={pos} onVPage={setVPage} onPage={goTo} /></Animated.View>
               <Animated.View style={[{ width: W }, timelinePage]}>{beside && <DayPage subscribeFocus={subscribeTimelineFocus} subscribeInView={subscribeTimelineInView} onQuickCreate={setQuickCreating} />}</Animated.View>
+              <Animated.View style={[{ width: W }, healthPage]}>{healthUsed && <HealthPage pager={pos} />}</Animated.View>
             </Animated.View>
           </GestureDetector>
         </BlurTargetView>
@@ -163,7 +169,7 @@ export function MainPager() {
           </GestureDetector>
         )}
         {/* A draft event's sheet takes the bottom of the screen, as in Google Calendar: no plus or page pill under it. */}
-        {!landscape && !quickCreating && <PagerIndicator pos={pos} page={page} bottom={home.layout.fabBottom + (home.layout.fab - 34) / 2} onSearch={() => router.push('/search')} onAtlas={() => router.push('/delegate')} onPage={goTo} />}
+        {!landscape && !quickCreating && <PagerIndicator pos={pos} page={page} bottom={home.layout.fabBottom + (home.layout.fab - 46) / 2} onSearch={() => router.push('/search')} onAtlas={() => router.push('/delegate')} onPage={goTo} />}
       </VoiceFab>
       <RotationVeil veil={veil} />
     </View>
