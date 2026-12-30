@@ -32,6 +32,7 @@ import { useWeather } from '@/state/weather';
 import { cachedRainWindows, columnRainSpan, hasRainOnDay, rainClipStart, rainOnDay, rainWindows, type RainWindow } from '@/weather/rain';
 import { CheckDiscGlyph, FigureGlyph, ForkGlyph, GripGlyph, LockGlyph, MarkerGlyph, StackGlyph } from './day-glyphs';
 import { blockRadius } from './block-radius';
+import { PinchScale, Unstretched, useUnscale } from './pinch-scale';
 import { FlowClock, FlowNumber } from '@/components/flow-number';
 import { energyAt } from './energy-tint';
 import { EnergyGutter } from './energy-gutter';
@@ -48,7 +49,7 @@ import { DiscardDialog, DraftBlock, QuickCreateSheet } from './quick-create';
 import { eventFromDraft, draftConflicts } from '@/state/event-editor';
 import { draftEnd, draftStart, draftWhen, needsDiscardConfirm, placeDraft, type QuickDraft } from '@/state/quick-create';
 import { SHEET_LANDSCAPE, SHEET_PORTRAIT_EXPANDED, consumeQuickCreate, createFocusCamera, fabTapMinute, subscribeQuickCreate } from '@/state/create-focus';
-import { ZOOM_MAX, clampZoom, pinchAnchorMin, pinchScaleY, pinchScrollY } from '@/state/pinch-zoom';
+import { ZOOM_MAX, clampZoom, pinchAnchorMin, pinchScaleY, pinchScrollY, pinchTextTransform } from '@/state/pinch-zoom';
 
 const L = day.layout;
 
@@ -66,11 +67,13 @@ const SUN_W = 22;
  * marker without a React render. `dy`/`dh` nudge the edges; `minH` keeps short things tappable.
  */
 function useSpan(zoomSV: SharedValue<number>, startMin: number, durMin: number | null, dy = 0, minH = 0, dh = 0) {
+  const unscale = useUnscale();
   return useAnimatedStyle(() => {
     const k = PER_MIN * zoomSV.get();
     // Laid-out at the committed zoom: mid-pinch the grid wrapper scales, so these styles stay still.
     // A point (a line, a dot) moves by transform, which skips layout; a span has to change its height.
-    return durMin == null ? { transform: [{ translateY: startMin * k + dy }] } : { top: startMin * k + dy, height: Math.max(minH, durMin * k + dh) };
+    // A point also cancels the wrapper's stretch, so hour labels, dots and thin lines keep their shape.
+    return durMin == null ? { transform: [{ translateY: startMin * k + dy }, { scaleY: unscale?.get() ?? 1 }] } : { top: startMin * k + dy, height: Math.max(minH, durMin * k + dh) };
   });
 }
 
@@ -701,6 +704,7 @@ const MultiDayGrid = memo(function MultiDayGrid({ view, start, zoom, zoomSV, lai
           contentContainerStyle={{ paddingTop: top + headH, paddingBottom: bottom }}>
           <Animated.View style={pinchHeight}>
             <Animated.View style={[pinchScale, styles.pinchInner]}>
+              <PinchScale live={zoomSV} laid={laidZoomSV}>
               <View pointerEvents="none" style={[StyleSheet.absoluteFill, { left: inset.left, right: inset.right }]}>
                 {hours.map(h => <MultiHour key={h} h={h} zoomSV={laidZoomSV} />)}
               </View>
@@ -711,6 +715,7 @@ const MultiDayGrid = memo(function MultiDayGrid({ view, start, zoom, zoomSV, lai
                   </StripColumn>
                 ))}
               </View>
+              </PinchScale>
             </Animated.View>
           </Animated.View>
         </Animated.ScrollView>
@@ -926,6 +931,7 @@ const DayTimeline = memo(function DayTimeline({ day: selected, currentDay, track
       )}
       <Animated.View style={pinchHeight}>
         <Animated.View style={[pinchScale, styles.pinchInner]}>
+        <PinchScale live={zoomSV} laid={laidZoomSV}>
         <Press accessible={false} style={StyleSheet.absoluteFill} onPressIn={() => { pressedAt.current = scrollSV.get(); }} onPress={e => addAt(e.nativeEvent.locationY)} />
         {hours.map((t, i) => <HourRow key={t} t={t} m={mOf(t)} zoomSV={laidZoomSV} first={i === 0} />)}
         {zoom >= 1.7 && hours.map(t => <HalfHourRow key={`h${t}`} t={t + 30 * MINUTE} m={mOf(t) + 30} zoomSV={laidZoomSV} />)}
@@ -944,6 +950,7 @@ const DayTimeline = memo(function DayTimeline({ day: selected, currentDay, track
           <DayEnergyMarkersSlot day={selected} tz={tz} mOf={mOf} zoomSV={laidZoomSV} />
           {draft && <DraftBlock draft={draft} dayMin={dayMin} zoomSV={zoomSV} laidZoomSV={laidZoomSV} ctl={ctl} tz={tz} onChange={qc.change} onDragStart={qc.dragStart} onOpen={qc.open} />}
         {isToday && <TodayNowLine d0={d0} tz={tz} zoomSV={laidZoomSV} />}
+        </PinchScale>
         </Animated.View>
       </Animated.View>
     </Animated.ScrollView>
@@ -986,7 +993,7 @@ const DayEnergyWake = memo(function DayEnergyWake({ day: selected, tz, mOf, zoom
   if (wake == null) return null;
   return (
     <Sun m={mOf(wake)} zoomSV={zoomSV} label={`Woke at ${clock12(wake, tz)}`} onPress={onPress}>
-      <View style={styles.sunIcon}><SunGlyph size={14} color={paper.color.bg} /></View>
+      <Unstretched style={styles.sunIcon}><SunGlyph size={14} color={paper.color.bg} /></Unstretched>
     </Sun>
   );
 });
@@ -1301,10 +1308,12 @@ const StaticBlock = memo(function StaticBlock({ item, m, dur, laidZoomSV, height
     const laid = PER_MIN * laidZoomSV.get();
     return { borderRadius: blockRadius(blockW, Math.max(22, dur * laid - 2)) };
   });
+  const unscale = useUnscale();
   const textAt = useAnimatedStyle(() => {
     const laid = PER_MIN * laidZoomSV.get();
-    const tall = Math.max(22, dur * laid - 2) > 80;
-    return { paddingTop: tall ? 12 : 0, alignItems: tall ? 'flex-start' as const : 'center' as const };
+    const liveH = Math.max(22, dur * laid - 2);
+    const tall = liveH > 80;
+    return { paddingTop: tall ? 12 : 0, alignItems: tall ? 'flex-start' as const : 'center' as const, transform: pinchTextTransform(unscale?.get() ?? 1, liveH, tall) };
   });
   const tz = useStore(s => s.settings.timeZone);
   const label = blockLabel(item, tz);
@@ -1469,6 +1478,7 @@ const MovableTaskBlock = memo(function MovableTaskBlock({ item, m, dur, zoomSV, 
     }
     return { borderRadius: blockRadius(blockW, Math.max(22, curDur * laid - 2)) };
   });
+  const unscale = useUnscale();
   // Content sits centred in ordinary blocks and near the top of long ones, from the laid-out height (the wrapper scales a pinch).
   const textAt = useAnimatedStyle(() => {
     const laid = PER_MIN * laidZoomSV.get();
@@ -1481,7 +1491,7 @@ const MovableTaskBlock = memo(function MovableTaskBlock({ item, m, dur, zoomSV, 
       liveH = Math.max(22, (b.endMin - b.startMin) * laid - 2);
     }
     const tall = liveH > 80;
-    return { paddingTop: tall ? 12 : 0, alignItems: tall ? 'flex-start' as const : 'center' as const };
+    return { paddingTop: tall ? 12 : 0, alignItems: tall ? 'flex-start' as const : 'center' as const, transform: pinchTextTransform(unscale?.get() ?? 1, liveH, tall) };
   });
   const tz = useStore(s => s.settings.timeZone);
   const label = blockLabel(item, tz);
@@ -1525,8 +1535,10 @@ const Buffer = memo(function Buffer({ m, dur, zoomSV }: { m: number; dur: number
         </Defs>
         <Rect x={0} y={0} width="100%" height={Math.ceil(dur * PER_MIN * ZOOM_MAX) + 4} fill="url(#stripes)" />
       </Svg>
-      <StackGlyph />
-      <Text style={styles.bufferText}>Buffer & rest zone</Text>
+      <Unstretched style={styles.bufferLabel}>
+        <StackGlyph />
+        <Text style={styles.bufferText}>Buffer & rest zone</Text>
+      </Unstretched>
     </Animated.View>
   );
 });
@@ -1544,10 +1556,10 @@ const RainBand = memo(function RainBand({ m, dur, zoomSV, label, chipTop = null,
     <Animated.View pointerEvents="none" style={[styles.rain, compact && styles.rainCompact, span]} accessible accessibilityLabel={`${label}. Take an umbrella.`}>
       {!compact && <View style={styles.rainLine} />}
       {!compact && chipTop != null && (
-        <View style={[styles.rainChip, { top: chipTop }]}>
+        <Unstretched style={[styles.rainChip, { top: chipTop }]}>
           <Icon n="umbrella" s={15} />
           <Text style={styles.rainChipText} numberOfLines={1}>{label} · take an umbrella</Text>
-        </View>
+        </Unstretched>
       )}
     </Animated.View>
   );
@@ -1611,13 +1623,15 @@ const OpenWindow = memo(function OpenWindow({ m, dur, minutes, zoomSV, title, es
   const span = useSpan(zoomSV, m, dur, 1, 61, -2);
   return (
     <Animated.View style={[styles.open, span]}>
-      <View style={styles.grow} accessible accessibilityLabel={`${minutes} minutes open. Suggested: ${title}, ${formatDuration(estimate)}. ${reason}`}>
-        <Text style={styles.openEyebrow}>{minutes} MIN OPEN</Text>
-        <Text numberOfLines={1} style={styles.title}>{title}</Text>
-        <Text numberOfLines={1} style={styles.sub}>Suggested · {formatDuration(estimate)} · {reason}</Text>
-      </View>
+      <Unstretched style={styles.grow}>
+        <View style={styles.openText} accessible accessibilityLabel={`${minutes} minutes open. Suggested: ${title}, ${formatDuration(estimate)}. ${reason}`}>
+          <Text style={styles.openEyebrow}>{minutes} MIN OPEN</Text>
+          <Text numberOfLines={1} style={styles.title}>{title}</Text>
+          <Text numberOfLines={1} style={styles.sub}>Suggested · {formatDuration(estimate)} · {reason}</Text>
+        </View>
+      </Unstretched>
       <Press to={0.94} accessibilityRole="button" accessibilityLabel={`Start ${title}`} hitSlop={5} onPress={e => onStart(tapPoint(e))} style={styles.openStart}>
-        <Text style={styles.openStartText}>Start</Text>
+        <Unstretched><Text style={styles.openStartText}>Start</Text></Unstretched>
       </Press>
     </Animated.View>
   );
@@ -1709,6 +1723,7 @@ const styles = StyleSheet.create({
     position: 'absolute', left: L.blockLeft, right: L.blockRight, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 14, paddingRight: 12,
     borderRadius: L.blockRadius, borderWidth: 1.5, borderStyle: 'dashed', borderColor: paper.color.accentCobalt, backgroundColor: day.color.openFill,
   },
+  openText: { gap: 2 },
   openEyebrow: { color: paper.color.accentCobalt, fontSize: 11, lineHeight: 14, fontWeight: '700', letterSpacing: 0.66 },
   openStart: { height: 34, minWidth: 44, paddingHorizontal: 16, borderRadius: 999, backgroundColor: paper.color.fabFill, alignItems: 'center', justifyContent: 'center' },
   openStartText: { color: paper.color.bg, fontSize: 13, fontWeight: '700' },
@@ -1718,6 +1733,7 @@ const styles = StyleSheet.create({
   fadeLand: { height: 56 },
   fade: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 184, backgroundImage: DAY_FADE },
   buffer: { position: 'absolute', left: L.blockLeft, right: L.blockRight, flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 2, overflow: 'hidden' },
+  bufferLabel: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   bufferText: { color: paper.color.textTertiary, fontSize: 13, fontWeight: '400' },
   chip: {
     position: 'absolute', left: 6, height: L.chipHeight, borderRadius: L.chipHeight / 2, borderWidth: 1,
