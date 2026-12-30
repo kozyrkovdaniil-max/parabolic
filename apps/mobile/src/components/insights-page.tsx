@@ -3,7 +3,6 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Press } from '@/components/press';
 import { router } from 'expo-router';
 import { type SharedValue } from 'react-native-reanimated';
-import { useShallow } from 'zustand/react/shallow';
 import { MIN_BASELINE_DAYS, computeBaseline, dailySeries, signalsForDay, usualBand } from '@parabolic/scheduler';
 import { WEEKDAY_LETTERS_MON, formatDuration, startOfDay, toWall } from '@parabolic/shared';
 import { Note, Icon } from '@/design/primitives';
@@ -14,7 +13,7 @@ import { paper } from '@/design/paper-tokens';
 import { haptic } from '@/design/motion';
 import { against, dayStats, estimateOver, insightRings, readinessReason, signalWord, sleepAgainst, sleepWord } from '@/state/insights';
 import { viewDays } from '@/state/timeline';
-import { useEngineInput, useRanking } from '@/state/engine';
+import { useHealthWorld } from '@/state/engine';
 import { useStore } from '@/state/store';
 
 /**
@@ -22,19 +21,20 @@ import { useStore } from '@/state/store';
  * Only what the app recorded; missing readings say "no data" and never lower your capacity.
  * The body of the Health page, which draws the sky behind it and adds a `lead` under the summary and more below the rows.
  */
-export function InsightsPage({ pos, lead, children }: {
+export function InsightsPage({ pos, shown, lead, children }: {
   /** Drives the rings' draw-in: they draw when it is near 0. */
   pos: SharedValue<number>;
+  /** False while the page is off screen: it then keeps its last readings and does no work. */
+  shown: boolean;
   lead?: ReactNode; children?: ReactNode;
 }) {
-  const { tasks, sessions, recs, samples, reports, demo } = useStore(useShallow(s => ({ tasks: s.tasks, sessions: s.sessions, recs: s.recommendations, samples: s.samples, reports: s.reports, demo: s.demo })));
-  const input = useEngineInput();
-  const cap = useRanking().capacity;
+  const { s: world, input, capacity: cap } = useHealthWorld(shown);
+  const { tasks, sessions, recommendations: recs, samples, reports, demo, selectedDay: day } = world;
   const capacity = cap.value;
   const tz = input.settings.timeZone;
   const today = startOfDay(input.now, tz);
   // The day is the app's selected day, shared with Home and the Timeline, so what you pick here is what the calendar opens on.
-  const { day, setDay } = useStore(useShallow(s => ({ day: s.selectedDay, setDay: s.selectDay })));
+  const setDay = useStore(s => s.selectDay);
   const week = viewDays('week', day, tz);
   const st = useMemo(() => dayStats({ day, tz, tasks, sessions, recs }), [day, tz, tasks, sessions, recs]);
   const isToday = day === today;

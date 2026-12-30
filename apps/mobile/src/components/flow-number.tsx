@@ -1,6 +1,5 @@
 import { Text, View, type StyleProp, type TextStyle, type ViewStyle } from 'react-native';
 import { NumberFlow, TimeFlow } from 'number-flow-react-native';
-import { toWall, type Instant } from '@parabolic/shared';
 import { flowParts } from './flow-parts';
 import { FLOW_SPIN_TIMING } from './flow-timing';
 
@@ -51,14 +50,6 @@ export function FlowClock({ hours, minutes, style, containerStyle }: {
       transformTiming={FLOW_SPIN_TIMING}
     />
   );
-}
-
-/** `HH:MM` at an instant in a time zone. */
-export function FlowInstant({ t, tz, style, containerStyle }: {
-  t: Instant; tz: string; style?: StyleProp<TextStyle>; containerStyle?: ViewStyle;
-}) {
-  const w = toWall(t, tz);
-  return <FlowClock hours={w.hour} minutes={w.minute} style={style} containerStyle={containerStyle} />;
 }
 
 /**

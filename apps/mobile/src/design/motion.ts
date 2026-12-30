@@ -47,10 +47,6 @@ export const landing = <T extends WithSpringConfig>(s: T) => {
  */
 export const PAGE_SETTLE = { ...landing(spring.settle), energyThreshold: 4e-6 } satisfies WithSpringConfig;
 
-/** Horizontal distance (pt) a card must travel to commit a swipe. */
-export const SWIPE_COMMIT = 110;
-export const SWIPE_VELOCITY = 700;
-
 /**
  * Home's review pull starts against a detent: the first `breakPt` of finger travel moves Home only `givePt`-ish
  * (rubber band, about 11 pt at the break) with soft friction ticks, then it snaps free and catches up to the finger.

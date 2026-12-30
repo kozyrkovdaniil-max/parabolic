@@ -162,7 +162,7 @@ export function MainPager() {
               <Animated.View style={[{ width: W }, holdingPage]}>{beside && HoldingPage && <HoldingPage />}</Animated.View>
               <Animated.View style={[{ width: W }, homePage]}><HomePage collapse={collapse} lock={weekLock} vpos={vpos} pagerPos={pos} onVPage={setVPage} onPage={goTo} /></Animated.View>
               <Animated.View style={[{ width: W }, timelinePage]}>{beside && <DayPage subscribeFocus={subscribeTimelineFocus} subscribeInView={subscribeTimelineInView} onQuickCreate={setQuickCreating} />}</Animated.View>
-              <Animated.View style={[{ width: W }, healthPage]}>{healthUsed && <HealthPage pager={pos} />}</Animated.View>
+              <Animated.View style={[{ width: W }, healthPage]}>{healthUsed && <HealthPage pager={pos} shown={page === PAGE.health} />}</Animated.View>
             </Animated.View>
           </GestureDetector>
         </BlurTargetView>

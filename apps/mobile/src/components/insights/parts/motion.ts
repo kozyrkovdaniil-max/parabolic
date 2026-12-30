@@ -4,14 +4,11 @@
  * Reduce Motion shows everything at once, while holding and ticks still work.
  */
 import { Easing, ReduceMotion, withTiming } from 'react-native-reanimated';
-import { spring } from '@/design/motion';
 
 export const DIM_MS = 120;
 export const RESTORE_MS = 200;
 /** Opacity of the marks that are not held. */
 export const DIMMED = 0.45;
-/** Spring for rows opening and closing. */
-export const rowSpring = spring.snappy;
 
 /** Opacity for a mark while `held` is the held index (-1 when nothing is held), animated: dim in 120 ms, restore in 200 ms. */
 export function holdOpacity(held: number, i: number) {
