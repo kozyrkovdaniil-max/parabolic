@@ -1,0 +1,54 @@
+# A release APK to install straight on the Pixel. It is a separate app, "Parabolic Preview", so it sits beside the
+# real one and never touches its data. Signed with the template's debug key: for testing only, never for a store.
+name: Pixel APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pixel-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      PARABOLIC_PREVIEW: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci
+      - name: Build the on-device speech library (ADR 0012)
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;27.1.12297006' > /dev/null
+          rustup target add aarch64-linux-android
+          ANDROID_NDK_HOME="$ANDROID_HOME/ndk/27.1.12297006" bash apps/mobile/modules/parabolic-asr/scripts/build-tinyasr-android.sh
+      - name: Generate the Android project
+        working-directory: apps/mobile
+        run: npx expo prebuild --platform android --no-install
+      - name: Build
+        working-directory: apps/mobile/android
+        run: ./gradlew :app:assembleRelease --no-daemon -Dorg.gradle.jvmargs='-Xmx4g -XX:MaxMetaspaceSize=1g'
+        env:
+          # The Pixel is arm64. The other three would only add size and build time.
+          ORG_GRADLE_PROJECT_reactNativeArchitectures: arm64-v8a
+          TINYASR_REQUIRED: '1'
+      - name: Report the size
+        run: ls -lh apps/mobile/android/app/build/outputs/apk/release/ | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parabolic-preview
+          path: apps/mobile/android/app/build/outputs/apk/release/*.apk
+          retention-days: 14
+          if-no-files-found: error
