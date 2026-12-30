@@ -1,7 +1,8 @@
-import { memo, useCallback, useState } from 'react';
+import { memo, useCallback, useMemo, useState } from 'react';
 import { AppState, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import Animated, { useAnimatedStyle, useFrameCallback, useReducedMotion, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedReaction, useAnimatedStyle, useFrameCallback, useReducedMotion, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useShallow } from 'zustand/react/shallow';
 import { DRIFT_AT_REST, driftPose } from '@/design/drift';
@@ -37,6 +38,8 @@ const OVER_Y = 0.1;
  * centre) and a deeper band beneath it, fading to near-black by ~55% of the height. A low-capacity day dims them.
  * Each glow is drawn once to its own layer and only that layer moves, which keeps the drift cheap. It runs while
  * the screen is on show and the app is open, and holds still under Reduce Motion.
+ * Its clock is switched off, not just skipped, when nobody can see it: a running frame callback asks for every
+ * refresh of the display even if it changes nothing, and the Timeline beside Home could then never go idle.
  */
 export const GlowBackground = memo(function GlowBackground({ pager, pagerIndex = 0 }: {
   /** On a page of the main pager: its position and this page's index. The sky holds still while the page is fully off screen. */
@@ -55,18 +58,33 @@ export const GlowBackground = memo(function GlowBackground({ pager, pagerIndex =
   // Frame time is shared by every aura, so moving between screens never makes the glow jump.
   const seconds = useSharedValue(0);
   const clock = useFrameCallback(frame => {
-    // Off screen: nothing to draw. Time is absolute, so it is right again on the first frame the page shows an edge.
+    // Off screen, until the switch below has reached the clock.
     if (pager && Math.abs(pager.get() - pagerIndex) >= 1) return;
     const t = frame.timestamp;
     if (t - seconds.get() * 1000 < DRIFT_STEP_MS) return;
     seconds.set(t / 1000);
   }, false);
+  // Three things must hold for the clock to run. Kept outside React: a page change must not render the sky again.
+  const run = useMemo(() => {
+    const now = { focused: false, open: true, shown: true };
+    return (change: Partial<typeof now>) => {
+      Object.assign(now, change);
+      clock.setActive(!reduce && now.focused && now.open && now.shown);
+    };
+  }, [clock, reduce]);
+  const setShown = useCallback((shown: boolean) => run({ shown }), [run]);
+  useAnimatedReaction(() => !pager || Math.abs(pager.get() - pagerIndex) < 1, (shown, before) => {
+    if (shown === before) return;
+    // Time is absolute, so the first frame that shows an edge moves the sky to where it should be by now. That
+    // happens here, on the UI thread: the clock itself starts a few frames later, and the glow must not jump then.
+    if (shown && before === false && !reduce) requestAnimationFrame(t => { seconds.set(t / 1000); });
+    scheduleOnRN(setShown, shown);
+  }, [pager, pagerIndex, reduce, setShown]);
   useFocusEffect(useCallback(() => {
-    if (reduce) return undefined;
-    clock.setActive(AppState.currentState === 'active');
-    const sub = AppState.addEventListener('change', state => clock.setActive(state === 'active'));
-    return () => { sub.remove(); clock.setActive(false); };
-  }, [clock, reduce]));
+    run({ focused: true, open: AppState.currentState === 'active' });
+    const sub = AppState.addEventListener('change', state => run({ open: state === 'active' }));
+    return () => { sub.remove(); run({ focused: false }); };
+  }, [run]));
 
   const bloomLayer = useAnimatedStyle(() => {
     const p = reduce ? DRIFT_AT_REST : driftPose(seconds.get());
