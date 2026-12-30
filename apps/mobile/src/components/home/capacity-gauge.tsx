@@ -15,7 +15,7 @@ export function gaugeColors(v: number): [string, string] {
   return v >= 65 ? [paper.color.accentCobalt, '#9ADBFF'] : v >= 50 ? [paper.color.textTertiary, paper.color.icon] : [paper.color.accentYellow, '#FFD98A'];
 }
 
-/** The level colour on its own, for other screens that draw readiness (Insights). */
+/** The level colour on its own, for other screens that draw readiness (Health). */
 export function gaugeColor(v: number) {
   return gaugeColors(v)[0];
 }
@@ -26,7 +26,7 @@ const SWEEP_MS = 700;
  * The readiness ring: one continuous arc with a bright head where the value ends (Paper: "Round 4 / Readiness ring and FAB").
  * It sweeps in from empty when Home appears, springs to a new value, and pulses its halo once when the
  * value lands. The figure rolls once to the final score (it does not tick with the arc). Touch scales it, and a tap
- * sends one ring outward before it opens Insights. Nothing loops; Reduce Motion shows it finished.
+ * sends one ring outward before it opens Health. Nothing loops; Reduce Motion shows it finished.
  */
 export const CapacityGauge = memo(function CapacityGauge({ value, onPress, size = home.layout.gauge, actions, onAction }: {
   value: number; onPress?: () => void; size?: number;
@@ -83,7 +83,7 @@ export const CapacityGauge = memo(function CapacityGauge({ value, onPress, size 
   };
 
   return (
-    <Press to={0.94} accessibilityRole="button" accessibilityLabel={`Readiness ${Math.round(v)} of 100. Open Insights.`} onPress={press} hitSlop={6}
+    <Press to={0.94} accessibilityRole="button" accessibilityLabel={`Readiness ${Math.round(v)} of 100. Open Health.`} onPress={press} hitSlop={6}
       accessibilityActions={actions} onAccessibilityAction={e => onAction?.(e.nativeEvent.actionName)}
       style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
       <Animated.View pointerEvents="none" style={[styles.ping, { width: size, height: size, borderRadius: size / 2, borderColor: from }, pingStyle]} />

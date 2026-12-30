@@ -148,7 +148,7 @@ export const safeArea = () => auto({ useSafeAreaInsets: () => INSETS, useSafeAre
 
 /** Every navigation call the app made, so a scenario can check where a tap went. */
 export const navigated: unknown[] = [];
-const router = { push: (h: unknown) => { navigated.push(h); }, navigate: (h: unknown) => { navigated.push(h); }, replace: (h: unknown) => { navigated.push(h); }, back() {}, setParams() {}, canGoBack: () => true, dismiss() {} };
+const router = { push: (h: unknown) => { navigated.push(h); }, navigate: (h: unknown) => { navigated.push(h); }, replace: (h: unknown) => { navigated.push(h); }, back() {}, setParams() {}, dismissTo() {}, canGoBack: () => true, dismiss() {} };
 export const expoRouter = () => auto({
   router, useRouter: () => router, usePathname: () => '/', useSegments: () => [], useLocalSearchParams: () => PARAMS, useGlobalSearchParams: () => PARAMS,
   useFocusEffect() {}, useNavigation: () => U, Redirect: () => null, Link: host('Link'),

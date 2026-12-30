@@ -7,7 +7,7 @@ import { paper } from '@/design/paper-tokens';
 
 /**
  * The frame every pushed screen shares: glow, round back control, large title, scrolling body.
- * `bare` drops the background and glow, for a screen drawn over a blur of what is behind it.
+ * `bare` drops the background and glow, for a screen that draws its own.
  * An empty `title` leaves the large title out, for a screen whose first block is its own header.
  */
 export function Screen({ title, children, embedded = false, bare = false }: { title: string; children: ReactNode; embedded?: boolean; bare?: boolean }) {

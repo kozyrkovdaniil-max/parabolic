@@ -1,6 +1,6 @@
 import { act, createElement } from 'react';
 import type { ReactTestRenderer } from 'react-test-renderer';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { HOUR, addDays, fromWall } from '@parabolic/shared';
 import { healthNextStep } from '../src/state/health-tab';
 import { searchAll } from '../src/state/search';
@@ -65,6 +65,32 @@ describe('the Health tab', () => {
       await act(async () => { button(tree, 'Health')!.props.onPress(); });
       const skies = tree.root.findAll(n => typeof n.type !== 'string' && n.props.pagerIndex !== undefined && n.props.pager);
       expect([...new Set(skies.map(n => n.props.pagerIndex as number))].sort()).toEqual([1, 3]);
+    });
+  });
+
+  it('opens from the readiness ring, at rest and in the compact bar', async () => {
+    await open(async tree => {
+      const rings = tree.root.findAll(n => /^Readiness .* Open Health\.$/.test(String(n.props.accessibilityLabel)) && typeof n.props.onPress === 'function');
+      expect(new Set(rings.map(n => n.props.onPress)).size).toBe(2);
+      for (const ring of [rings[0]!, rings.at(-1)!]) {
+        await act(async () => { button(tree, 'Home')!.props.onPress(); });
+        await act(async () => { ring.props.onPress(); });
+        expect(button(tree, 'Health')!.props.accessibilityState).toEqual({ selected: true });
+      }
+    });
+  });
+
+  it('takes an old Insights link, also one that arrives before the main pages do', async () => {
+    const { default: Insights } = await import('@/app/insights');
+    const { router } = await import('expo-router');
+    const back = vi.spyOn(router, 'dismissTo');
+    const { useStore, start, App } = await world();
+    start();
+    await withMounted(createElement(Insights), async () => { expect(back).toHaveBeenCalledWith('/'); });
+    await withMounted(createElement(App), async tree => {
+      await flushFrames();
+      expect(button(tree, 'Health')!.props.accessibilityState).toEqual({ selected: true });
+      expect(useStore.getState().requestedPage).toBeNull();
     });
   });
 

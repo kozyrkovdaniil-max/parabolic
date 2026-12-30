@@ -7,6 +7,7 @@ import { Card, Icon } from '@/design/primitives';
 import { Screen } from '@/components/screen';
 import { Avatar, WeekBars, WorkdayTrack } from '@/components/profile/charts';
 import { Figure, Group, NavRow, StatusLine, profileText, type Tone } from '@/components/profile/parts';
+import { openHealth } from '@/components/open-health';
 import { Press } from '@/components/press';
 import { haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
@@ -83,8 +84,8 @@ export default function YouScreen() {
       </View>
 
       <Group title="Last seven days" trailing={
-        <Press accessibilityRole="button" accessibilityLabel="Open Insights" hitSlop={10} onPress={() => { haptic.tap(); router.push('/insights'); }} style={styles.link}>
-          <Text style={styles.linkText}>Insights</Text>
+        <Press accessibilityRole="button" accessibilityLabel="Open Health" hitSlop={10} onPress={() => { haptic.tap(); openHealth(); }} style={styles.link}>
+          <Text style={styles.linkText}>Health</Text>
           <Icon n="right" s={14} c={paper.color.accentCobalt} />
         </Press>
       } flush={false}>

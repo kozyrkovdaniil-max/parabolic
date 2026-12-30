@@ -128,12 +128,16 @@ export function MainPager() {
   const edgePan = usePanGesture(useMemo(() => pagerPan(!landscape && edgeOnly), [pagerPan, landscape, edgeOnly]));
 
   // Search (and anything else) can ask for a page; the pager moves once and clears the request.
-  useEffect(() => useStore.subscribe((state, prev) => {
-    if (state.requestedPage != null && state.requestedPage !== prev.requestedPage) {
-      goTo(state.requestedPage);
-      state.requestPage(null);
-    }
-  }), [goTo]);
+  useEffect(() => {
+    const take = () => {
+      const { requestedPage, requestPage } = useStore.getState();
+      if (requestedPage == null) return;
+      requestPage(null);
+      goTo(requestedPage);
+    };
+    take(); // asked before the pager was here: a link that opened the app
+    return useStore.subscribe(take);
+  }, [goTo]);
 
   useEffect(() => {
     if ((page === PAGE.home && vpage === 0) || Platform.OS === 'web') return;

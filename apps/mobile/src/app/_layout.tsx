@@ -98,7 +98,7 @@ export default function RootLayout() {
           {LABS && <Stack.Screen name="holding/shipped" />}
           {LABS && <Stack.Screen name="delegate-brief" options={sheetModal} />}
           <Stack.Screen name="search" options={{ animation: stackAnimation.search }} />
-          <Stack.Screen name="insights" options={{ presentation: 'transparentModal', animation: 'none', contentStyle: { backgroundColor: 'transparent' } }} />
+          <Stack.Screen name="insights" options={{ animation: 'none' }} />
           <Stack.Screen name="insights-today" />
           <Stack.Screen name="insight/[metric]" />
           <Stack.Screen name="insight/estimate-check" />

@@ -38,9 +38,8 @@ export interface SearchResults {
 export const SCREENS: { title: string; subtitle: string; keywords: string; target: Target }[] = [
   { title: 'Home', subtitle: 'Your day at a glance', keywords: 'brief today', target: { kind: 'page', page: PAGE.home } },
   { title: 'Timeline', subtitle: 'Your day, hour by hour', keywords: 'day schedule calendar energy', target: { kind: 'page', page: PAGE.timeline } },
-  { title: 'Health', subtitle: 'Readiness, sleep and recovery', keywords: 'insights rings body signals', target: { kind: 'page', page: PAGE.health } },
+  { title: 'Health', subtitle: 'Readiness, sleep and recovery', keywords: 'insights rings body signals stats performance capacity', target: { kind: 'page', page: PAGE.health } },
   ...(LABS ? [{ title: 'Holding co.', subtitle: 'Your AI-led organisation, run by Atlas', keywords: 'atlas agents delegate missions approvals team organisation', target: { kind: 'page' as const, page: PAGE.holding } }] : []),
-  { title: 'Insights', subtitle: 'Performance and recovery', keywords: 'stats capacity readiness', target: { kind: 'route', href: '/insights' } },
   { title: 'Next actions', subtitle: 'Ranked for your energy and calendar', keywords: 'feed activity suggestions', target: { kind: 'route', href: '/feed' } },
   { title: 'Profile', subtitle: 'You, objectives, health, settings', keywords: 'you account', target: { kind: 'route', href: '/you' } },
   { title: 'Objectives', subtitle: 'Projects and goals', keywords: 'projects goals', target: { kind: 'route', href: '/objectives' } },

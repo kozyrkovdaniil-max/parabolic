@@ -1,7 +1,7 @@
 /**
  * The main pages, left to right: Holding co. (PAR-104, labs builds only), Home, Timeline, then Health (PAR-178). The
  * app opens on Home.
- * Insights is not a page; the readiness ring opens it (Paper: "Round 6c / Readiness stack · motion and map").
+ * The readiness ring on Home opens Health (PAR-179).
  */
 import { LABS } from '../state/labs';
 
