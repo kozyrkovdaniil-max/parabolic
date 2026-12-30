@@ -8,17 +8,16 @@ import type { Instant } from '@parabolic/shared';
 import { useChartHold } from '@/components/insights/parts/use-chart-hold';
 import { holdOpacity } from '@/components/insights/parts/motion';
 import { paper } from '@/design/paper-tokens';
-import { NIGHTS_SHOWN, NIGHT_AXIS_MIN, nightShort, nightPlacement, nightAsleepSpan, hasAwakeTime, type Band } from '@/state/insights-sleep';
+import { NIGHTS_SHOWN, nightShort, nightPlacement, nightAsleepSpan, nightTicks, hasAwakeTime, type Band, type NightAxis } from '@/state/insights-sleep';
 
 /** Geometry from the "Sleep" frame: rows 17 tall, bars 9 tall with radius 4, a 44 wide label column, a 22 tall time axis. */
 const ROW = 17, BAR = 9, BAR_TOP = 4, LABEL = 44, AXIS_H = 22;
 const PLOT_H = ROW * NIGHTS_SHOWN;
-/** Axis labels: minutes after 22:00. */
-const TICKS: [number, string][] = [[60, '23:00'], [300, '03:00'], [540, '07:00']];
 const rowX = (i: number) => i * ROW + ROW / 2;
 
 export interface NightWindowsChartProps {
   nights: (SleepNight | null)[];
+  axis: NightAxis;
   usualOnset: Band | null;
   usualWake: Band | null;
   now: Instant;
@@ -39,12 +38,13 @@ function HeldView({ i, shared, style }: { i: number; shared: ReturnType<typeof u
   return <Animated.View pointerEvents="none" style={[style, anim]} />;
 }
 
-/** Last 14 nights as rows against a 22:00 to 08:00 axis. A solid bar is time asleep at its true length; a faint track behind it is the longer time in bed. With the usual bed and wake times as two vertical bands. Hold and slide to read a night. */
-export function NightWindowsChart({ nights, usualOnset, usualWake, now, tz, onHold, held }: NightWindowsChartProps) {
+/** Last 14 nights as rows against an axis that fits when they began and ended. A solid bar is time asleep at its true length; a faint track behind it is the longer time in bed. With the usual bed and wake times as two vertical bands. Hold and slide to read a night. */
+export function NightWindowsChart({ nights, axis, usualOnset, usualWake, now, tz, onHold, held }: NightWindowsChartProps) {
   const [w, setW] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setW(Math.round(e.nativeEvent.layout.width));
   const plotW = Math.max(0, w - LABEL);
-  const px = (min: number) => LABEL + (Math.max(0, Math.min(NIGHT_AXIS_MIN, min)) / NIGHT_AXIS_MIN) * plotW;
+  const px = (min: number) => LABEL + ((Math.max(axis.from, Math.min(axis.to, min)) - axis.from) / (axis.to - axis.from)) * plotW;
+  const ticks = nightTicks(axis);
   const x = useCallback((i: number) => rowX(i), []);
   const { gesture, held: shared } = useChartHold({ count: NIGHTS_SHOWN, x, onChange: onHold, axis: 'y' });
   const last = NIGHTS_SHOWN - 1;
@@ -58,8 +58,8 @@ export function NightWindowsChart({ nights, usualOnset, usualWake, now, tz, onHo
               {[usualOnset, usualWake].map((b, k) => b ? (
                 <Rect key={k} x={px(b.lo)} y={0} width={Math.max(2, px(b.hi) - px(b.lo))} height={PLOT_H} rx={4} fill={paper.color.accentCobalt} fillOpacity={0.24} />
               ) : null)}
-              {TICKS.map(([m]) => <Line key={m} x1={px(m)} x2={px(m)} y1={0} y2={PLOT_H} stroke={paper.color.surfaceChip} />)}
-              {TICKS.map(([m, label]) => <SvgText key={label} x={px(m)} y={PLOT_H + 18} textAnchor="middle" fontSize={13} fill={paper.color.textTertiary}>{label}</SvgText>)}
+              {ticks.map(t => <Line key={t.at} x1={px(t.at)} x2={px(t.at)} y1={0} y2={PLOT_H} stroke={paper.color.surfaceChip} />)}
+              {ticks.map(t => <SvgText key={t.at} x={px(t.at)} y={PLOT_H + 18} textAnchor="middle" fontSize={13} fill={paper.color.textTertiary}>{t.label}</SvgText>)}
               {held != null && <Rect x={LABEL - 4} y={held * ROW} width={w - LABEL + 4} height={ROW} rx={4} fill={paper.color.surfaceChip} />}
               {nights.map((n, i) => {
                 const on = i === last || i === held;
@@ -74,10 +74,10 @@ export function NightWindowsChart({ nights, usualOnset, usualWake, now, tz, onHo
             </Svg>
             {nights.map((n, i) => {
               if (!n) return null;
-              const s = nightPlacement(n, tz);
+              const s = nightPlacement(n, tz, axis);
               if (!s) return null;
               const left = px(s.from), right = px(s.to);
-              const a = nightAsleepSpan(n, tz);
+              const a = nightAsleepSpan(n, tz, axis);
               const asleepW = a ? Math.max(0, px(a.to) - px(a.from)) : 0;
               const color = i === last && held == null ? paper.color.textPrimary : paper.color.accentCobalt;
               // The window (in bed) is a faint track; the solid bar is the time asleep, at its own length.

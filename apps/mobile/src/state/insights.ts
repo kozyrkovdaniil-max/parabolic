@@ -44,6 +44,26 @@ export function against(value: number | undefined, band: { lo: number; hi: numbe
   return { word: value > band.hi ? 'above' : value < band.lo ? 'below' : 'within' };
 }
 
+/** This many minutes under the usual is a short night, whatever the spread of past nights allows. */
+export const SHORT_NIGHT_MIN = 30;
+/** True when last night was short of the person's own usual time asleep. No usual yet means no judgement. */
+export const sleptShort = (min: number, usual: number | null | undefined): boolean => usual != null && usual - min >= SHORT_NIGHT_MIN;
+
+/**
+ * `against`, for time asleep. The usual range is the spread of past nights, so a night far under the usual can still sit
+ * inside it, while the capacity model takes points off for it. "In your usual range" beside a loss reads as a mistake.
+ */
+export function sleepAgainst(value: number | undefined, band: { lo: number; hi: number } | null, usual: number | null | undefined): { word: RangeWord } | null {
+  const r = against(value, band);
+  return r?.word === 'within' && value != null && sleptShort(value, usual) ? { word: 'below' } : r;
+}
+
+/** The words on the Sleep row: how far short a short night was, otherwise the same words as the other signals. */
+export function sleepWord(a: Parameters<typeof signalWord>[0] & { usual: number | null | undefined }): string {
+  if (a.value != null && a.usual != null && a.band && sleptShort(a.value, a.usual)) return `${formatDuration(Math.round(a.usual - a.value))} under your usual`;
+  return signalWord(a);
+}
+
 /**
  * The words on a main Insights row for HRV, resting heart rate and sleep. They come from `against`, the same
  * function the signal pages use, so a row and its page can never disagree about where today sits.

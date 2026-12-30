@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { FixedEvent } from '@parabolic/shared';
 import type { PlanBlock } from '@parabolic/scheduler';
 import { MINUTE, fromWall, type FocusSession, type Recommendation, type Task } from '@parabolic/shared';
-import { against, signalWord, dayBlocks, dayStats, doneOn, estimateOver, movedItems, moveText, putBackToast, undoMove, stripSpan, suggestionsOn, tasksVerdict, suggestionsVerdict, wallMinute, insightRings, readinessReason, sourceName, timeToStart, usualRange, sessionLanes, todayEffect, estimatesVerdict, stackOffsets, startText, signedMin, KIND_MIN_SESSIONS } from '../src/state/insights';
+import { against, sleepAgainst, sleepWord, signalWord, dayBlocks, dayStats, doneOn, estimateOver, movedItems, moveText, putBackToast, undoMove, stripSpan, suggestionsOn, tasksVerdict, suggestionsVerdict, wallMinute, insightRings, readinessReason, sourceName, timeToStart, usualRange, sessionLanes, todayEffect, estimatesVerdict, stackOffsets, startText, signedMin, KIND_MIN_SESSIONS } from '../src/state/insights';
 import { calibrationRecords } from './calibration-fixtures';
 
 const TZ = 'Europe/Rome';
@@ -74,6 +74,28 @@ describe('signalWord (the words on the main Insights rows)', () => {
     expect(signalWord({ value: 50, band: null, days: 3, adapt: true, fine: 'Steady' })).toBe('Learning your range, 3 of 5 days');
     expect(signalWord({ value: undefined, band, days: 20, adapt: true, fine: 'Steady' })).toBe('No reading yet');
     expect(signalWord({ value: undefined, band, days: 20, adapt: false, fine: 'Steady' })).toBe('Health signals are off');
+  });
+});
+
+describe('a short night inside the usual spread', () => {
+  // The spread of past nights runs from 5h to 9h, so 5h 24m is "within" it, yet 1h 48m under the usual 7h 12m.
+  const band = { lo: 300, hi: 540 };
+  const row = { band, usual: 432, days: 20, adapt: true, fine: 'In your usual range' };
+  it('says how far under the usual it was, never that it was in range', () => {
+    expect(against(324, band)!.word).toBe('within');
+    expect(sleepAgainst(324, band, 432)!.word).toBe('below');
+    expect(sleepWord({ ...row, value: 324 })).toBe('1h 48m under your usual');
+  });
+  it('leaves a night close to the usual, or over it, alone', () => {
+    expect(sleepWord({ ...row, value: 403 })).toBe('In your usual range');
+    expect(sleepWord({ ...row, value: 500 })).toBe('In your usual range');
+    expect(sleepAgainst(560, band, 432)!.word).toBe('above');
+  });
+  it('makes no judgement before there is a usual, or without a reading', () => {
+    expect(sleepAgainst(324, null, null)).toBeNull();
+    expect(sleepWord({ ...row, band: null, usual: null, days: 3, value: 324 })).toBe('Learning your range, 3 of 5 days');
+    expect(sleepWord({ ...row, value: undefined })).toBe('No reading yet');
+    expect(sleepWord({ ...row, value: 324, adapt: true, usual: null })).toBe('In your usual range');
   });
 });
 
