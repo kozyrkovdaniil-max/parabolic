@@ -1123,6 +1123,14 @@ A task whose planned time passed used to drop out of the plan: the planner only 
 - **Tested:** `day-review.test.ts`, `timeline.test.ts`, `activity.test.ts`, `store.test.ts`.
 - Not yet checked on the physical Android device.
 
+## PAR-183: Last night opens inside the Sleep page (2026-12-30)
+The night breakdown was a page of its own, behind "Go deeper". The Sleep page now has a switch, "14 nights" and "Last night", and the phases, heart rate and ranges take the chart's place. From the prototype.
+- The night's detail is still read only while it is on screen, and never stored (rule 7).
+- With no reading for last night there is no switch. The old `/insight/night` page is gone.
+- **Different from the prototype:** the bar does not fly apart into its phases; the views swap.
+- **Tested:** `night-in-place.test.ts`.
+- Not yet checked on the physical Android device: the switch, holding the night chart to read it, and scrolling past it.
+
 ## PAR-182: An APK for the Pixel without a computer (2026-12-30)
 "Parabolic Preview" (`studio.dfrnt.parabolic.preview`) is a release build that installs beside the real app with its own empty data, so nothing has to be uninstalled. `app.config.js` turns it on with `PARABOLIC_PREVIEW=1`.
 - **From Expo's website:** the `pixel` profile in `eas.json`. Builds, Build from GitHub, base directory `apps/mobile`. No on-device speech in this one: the TinyASR library is not built there.

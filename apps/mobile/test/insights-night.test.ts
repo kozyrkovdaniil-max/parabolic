@@ -149,7 +149,7 @@ describe('night breakdown', () => {
 describe('privacy of the night screen', () => {
   it('keeps the live read out of the store and the logs', () => {
     const hook = readFileSync(new URL('../src/components/insights/use-night-detail.ts', import.meta.url), 'utf8');
-    const screen = readFileSync(new URL('../src/app/insight/night.tsx', import.meta.url), 'utf8');
+    const screen = readFileSync(new URL('../src/components/insights/night-breakdown.tsx', import.meta.url), 'utf8');
     const store = readFileSync(new URL('../src/state/store.ts', import.meta.url), 'utf8');
     for (const src of [hook, screen]) {
       expect(src).not.toMatch(/console\.|setHealthSamples|persist/);
