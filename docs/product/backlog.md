@@ -1123,6 +1123,16 @@ A task whose planned time passed used to drop out of the plan: the planner only 
 - **Tested:** `day-review.test.ts`, `timeline.test.ts`, `activity.test.ts`, `store.test.ts`.
 - Not yet checked on the physical Android device.
 
+## PAR-175: Sleep shows the whole night, and a short night is called short
+The chart under "When you slept" cut every night at 08:00, so a wake time of 09:22 ran off the edge. Its axis now fits the 14 nights: 22:00 to 08:00 at least, widened to the hour past the earliest bedtime and the latest wake time, and never past 20:00 to 14:00.
+
+The usual range is the spread of past nights, so a night 1h 48m under the usual could read "In your usual range" beside a loss of 22 points. A night `SHORT_NIGHT_MIN` (30 minutes) or more under the usual now says so: "1h 48m under your usual" on the Insights row, "1h 48m less than usual" on the Sleep page, "Below your usual" on the ring.
+- What counts as a night is unchanged: sleep that touches 22:00 to 08:00. Day sleep and naps are still left out of the chart, and never widen it.
+- Wording only. The capacity model, the points and the baselines are not touched.
+- **For Daniel to confirm:** 30 minutes as the line between "in range" and "under".
+- Device check still needed on the Pixel: a night past 08:00 is whole, the last axis label is not cut at 360 pt wide, and the bands still line up with the bars.
+- Not yet checked on the physical Android device.
+
 ## PAR-174: The Timeline can go idle (2026-12-30)
 In a screen recording from the phone the Timeline drew about 110 frames a second while nothing on it moved. One cause is in the code: the sky's frame callback on Home (PAR-085) kept running while Home was off screen. It changed nothing there, but an active callback still asks for every refresh of the display.
 - **Now:** the callback is switched off when Home is fully off screen, in the background, and when another screen covers it. It starts again as soon as an edge of Home shows, and the glow is moved to the right place first, so it does not jump.

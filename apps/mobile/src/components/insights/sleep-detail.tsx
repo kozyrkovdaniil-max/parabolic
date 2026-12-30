@@ -65,7 +65,7 @@ export function SleepDetail() {
           summary={chartSummary(page)}
           chart={
             <View style={styles.chart}>
-              <NightWindowsChart nights={page.nights} usualOnset={page.usualOnset} usualWake={page.usualWake} now={now} tz={tz} onHold={onHold} held={held} />
+              <NightWindowsChart nights={page.nights} axis={page.axis} usualOnset={page.usualOnset} usualWake={page.usualWake} now={now} tz={tz} onHold={onHold} held={held} />
               <ChartLegend items={[
                 { label: 'Your usual times', color: `${paper.color.accentCobalt}3D` },
                 { label: 'Asleep, last night', color: paper.color.textPrimary },

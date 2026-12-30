@@ -8,11 +8,14 @@ import {
   MONTH_NAMES, WEEKDAY_SHORT, addDays, dayDiff, formatDuration, formatHM, minuteOfDay, startOfDay, toWall,
   type HealthMetric, type HealthSample, type Instant,
 } from '@parabolic/shared';
-import { usualRange, type ReasonPart } from './insights';
+import { sleptShort, usualRange, type ReasonPart } from './insights';
 
 /** Nights drawn on the chart. */
 export const NIGHTS_SHOWN = 14;
-/** The chart's axis runs from 22:00 to 08:00, in minutes after 22:00. */
+/**
+ * What counts as a night: sleep that touches 22:00 to 08:00, in minutes after 22:00. The chart's axis is never shorter
+ * than this, and grows to fit the nights on it (see `nightAxis`).
+ */
 export const NIGHT_AXIS_MIN = 600;
 const AXIS_START_MIN = 22 * 60;
 const DAY_MIN = 24 * 60;
@@ -20,9 +23,16 @@ const DAY_MIN = 24 * 60;
 export const MINUS = '−';
 
 export interface Band { lo: number; hi: number }
+/** The chart's time axis, in minutes after 22:00. */
+export interface NightAxis { from: number; to: number }
+const CORE_AXIS: NightAxis = { from: 0, to: NIGHT_AXIS_MIN };
+/** The axis never reaches further than 20:00 to 14:00, so one odd night cannot squeeze the other thirteen. */
+const WIDEST_AXIS: NightAxis = { from: -120, to: 960 };
 export interface WatchRow { key: 'respiratory_rate' | 'skin_temp_delta' | 'sleep_hr_min'; label: string; value: string; note: string }
 export interface SleepPage {
-  /** True when a night of the 14 falls wholly outside the 22:00 to 08:00 axis, so the chart leaves it out and says so. */
+  /** The time axis the 14 nights are drawn on. */
+  axis: NightAxis;
+  /** True when a night of the 14 falls wholly outside 22:00 to 08:00, so the chart leaves it out and says so. */
   outside: boolean;
   /** The last 14 nights, oldest first; `null` where there is no reading. The last entry is last night. */
   nights: (SleepNight | null)[];
@@ -50,12 +60,34 @@ export function nightSpan(n: SleepNight, tz: string): { from: number; to: number
 
 /**
  * Where a night is drawn: its span clipped to the axis, or null when it lies wholly outside 22:00 to 08:00 (a day sleep, a nap).
- * A night that starts before 22:00 or ends after 08:00 is clipped, so nothing is ever drawn past either edge.
+ * Nothing is ever drawn past either edge.
  */
-export function nightPlacement(n: SleepNight, tz: string): { from: number; to: number } | null {
+export function nightPlacement(n: SleepNight, tz: string, axis: NightAxis = CORE_AXIS): { from: number; to: number } | null {
   const s = nightSpan(n, tz);
   if (s.to <= 0 || s.from >= NIGHT_AXIS_MIN) return null;
-  return { from: Math.max(0, s.from), to: Math.min(NIGHT_AXIS_MIN, s.to) };
+  return { from: Math.max(axis.from, s.from), to: Math.min(axis.to, s.to) };
+}
+
+/**
+ * The axis that shows when every night began and ended: 22:00 to 08:00, widened to the full hour past the earliest
+ * bedtime and the latest wake time. Day sleep and naps are not drawn, so they never widen it.
+ */
+export function nightAxis(nights: (SleepNight | null)[], tz: string): NightAxis {
+  let { from, to } = CORE_AXIS;
+  for (const n of nights) {
+    if (!n || !nightPlacement(n, tz)) continue;
+    const s = nightSpan(n, tz);
+    from = Math.min(from, Math.floor(s.from / 60) * 60);
+    to = Math.max(to, Math.ceil(s.to / 60) * 60);
+  }
+  return { from: Math.max(WIDEST_AXIS.from, from), to: Math.min(WIDEST_AXIS.to, to) };
+}
+
+/** Labels every four hours, 23:00, 03:00, 07:00 and so on, leaving out one that would run past the edge. */
+export function nightTicks(axis: NightAxis): { at: number; label: string }[] {
+  const out: { at: number; label: string }[] = [];
+  for (let at = 60; at <= axis.to - 30; at += 240) out.push({ at, label: `${String(((AXIS_START_MIN + at) / 60) % 24).padStart(2, '0')}:00` });
+  return out;
 }
 
 /** The window and the time asleep differ by at least this many minutes before the page says so. */
@@ -65,8 +97,8 @@ const WINDOW_GAP_MIN = 5;
  * Where the time asleep is drawn: its own length (never the window's), from bedtime, clipped to the window and the axis.
  * The sensor gives the window and the minutes asleep but not when the awake minutes fell, so the bar is a length, not a position.
  */
-export function nightAsleepSpan(n: SleepNight, tz: string): { from: number; to: number } | null {
-  const s = nightPlacement(n, tz);
+export function nightAsleepSpan(n: SleepNight, tz: string, axis: NightAxis = CORE_AXIS): { from: number; to: number } | null {
+  const s = nightPlacement(n, tz, axis);
   if (!s) return null;
   const full = nightSpan(n, tz);
   const to = Math.min(full.to, full.from + n.asleepMin);
@@ -124,8 +156,8 @@ function against(value: number, usual: Band, earlier: number[]): { text: string 
   return { text: `${gap(diff)} ${diff > 0 ? 'later' : 'earlier'} than usual` };
 }
 
-function verdictFor(a: { last: SleepNight | null; prior: SleepNight[]; tz: string; onset: Band | null; wake: Band | null; pts: number }): ReasonPart[] {
-  const { last, prior, tz, onset, wake, pts } = a;
+function verdictFor(a: { last: SleepNight | null; prior: SleepNight[]; tz: string; onset: Band | null; wake: Band | null; usual: number | null; pts: number }): ReasonPart[] {
+  const { last, prior, tz, onset, wake, usual, pts } = a;
   if (!last) {
     return [
       { text: 'Not poor, just unknown', strong: true },
@@ -153,7 +185,9 @@ function verdictFor(a: { last: SleepNight | null; prior: SleepNight[]; tz: strin
     out.push({ text: '.' });
   }
   const asleep = band(prior.map(n => n.asleepMin));
-  if (asleep && last.asleepMin >= asleep.lo && last.asleepMin <= asleep.hi) out.push({ text: ' Time asleep was within your usual range.' });
+  // A short night can still sit inside the spread of past nights. Say how short, not that it was usual.
+  if (usual != null && sleptShort(last.asleepMin, usual)) out.push({ text: ' You slept ' }, { text: `${gap(usual - last.asleepMin)} less than usual`, strong: true }, { text: '.' });
+  else if (asleep && last.asleepMin >= asleep.lo && last.asleepMin <= asleep.hi) out.push({ text: ' Time asleep was within your usual range.' });
   return [...out, ...tail];
 }
 
@@ -192,7 +226,8 @@ export function sleepPage(a: { samples: HealthSample[]; now: Instant; tz: string
   const usualWake = band(prior.map(n => nightMinute(n.wake, tz)));
   const part = breakdown.parts.find(p => p.key === 'sleep');
   const pointsToday = part && !part.missing ? part.shown : 0;
-  return { outside: nights.some(n => n != null && nightPlacement(n, tz) == null), nights, usualOnset, usualWake, verdict: verdictFor({ last, prior, tz, onset: usualOnset, wake: usualWake, pts: pointsToday }), pointsToday, watching: watchingRows(samples, now, tz) };
+  const usual = part?.facts.baselineIsDefault ? null : part?.facts.baseline ?? null;
+  return { axis: nightAxis(nights, tz), outside: nights.some(n => n != null && nightPlacement(n, tz) == null), nights, usualOnset, usualWake, verdict: verdictFor({ last, prior, tz, onset: usualOnset, wake: usualWake, usual, pts: pointsToday }), pointsToday, watching: watchingRows(samples, now, tz) };
 }
 
 export interface CountedRow { title: string; detail?: string; value: string }
