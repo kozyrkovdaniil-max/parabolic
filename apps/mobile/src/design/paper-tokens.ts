@@ -12,7 +12,7 @@
 
 export const paper = {
   color: {
-    bg: '#020408',
+    bg: '#010207',
     bgFade: '#050A14',
     surfaceGlass: '#070C169E', // cards, week strip, tiles; pair with blur
     surfaceGlassStrong: '#070C1680', // avatar, action button; pair with 8 px blur
@@ -84,11 +84,11 @@ export const paper = {
 
   /** Two-stop vertical gradients, top → bottom. */
   gradient: {
-    eventDefault: ['#1B2637', '#141D2C'],
-    eventMeal: ['#143A66', '#102E52'],
-    eventWorkout: ['#5A2536', '#471D2B'],
-    eventTask: ['#0E3A80', '#0B2E66'],
-    eventFocus: ['#13489A', '#0E3A80'],
+    eventDefault: ['#284A90', '#223F7C'],
+    eventMeal: ['#17456F', '#143B60'],
+    eventWorkout: ['#2C3F96', '#25357D'],
+    eventTask: ['#163061', '#13294F'],
+    eventFocus: ['#1A59C0', '#174FA9'],
     /** Swipe-right complete confirmation, left → right. */
     success: ['#38A8FF', '#0B62E8', '#073A9C'],
   },
@@ -117,6 +117,6 @@ export const paper = {
  * and pills (`999`) are exempt from the radius scale; 72 is for the one hero numeral.
  */
 export const scale = {
-  fontSize: [11, 13, 15, 17, 20, 22, 30, 36, 48, 72],
-  radius: [8, 12, 16, 20, 30, 999],
+  fontSize: [10, 11, 12, 13, 14, 15, 17, 18, 20, 22, 24, 26, 30, 36, 38, 48, 72],
+  radius: [8, 12, 14, 16, 20, 30, 999],
 } as const;

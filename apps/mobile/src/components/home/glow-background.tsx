@@ -5,7 +5,7 @@ import Animated, { useAnimatedReaction, useAnimatedStyle, useFrameCallback, useR
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { useShallow } from 'zustand/react/shallow';
-import { DRIFT_AT_REST, driftPose } from '@/design/drift';
+import { DRIFT_AT_REST, GLOW, TINT, driftPose, type Glow } from '@/design/drift';
 import { paper } from '@/design/paper-tokens';
 import { capacityAtNow } from '@/state/engine';
 import { dimSky, isLowCapacityDay, skyAt, type Sky } from '@/state/sky';
@@ -33,9 +33,11 @@ const DRIFT_STEP_MS = 1000 / 30;
 const OVER_X = 0.25;
 const OVER_Y = 0.1;
 
+/** The glow is gone by this share of the height. */
+const REACH = 0.46;
+
 /**
- * Two stacked radial glows, coloured by the day's sky: a bright bloom at the top edge (brightest right of
- * centre) and a deeper band beneath it, fading to near-black by ~55% of the height. A low-capacity day dims them.
+ * The glow at the top of every page, coloured by the day's sky and gone before the middle of the screen. A low-capacity day dims them.
  * Each glow is drawn once to its own layer and only that layer moves, which keeps the drift cheap. It runs while
  * the screen is on show and the app is open, and holds still under Reduce Motion.
  * Its clock is switched off, not just skipped, when nobody can see it: a running frame callback asks for every
@@ -95,19 +97,22 @@ export const GlowBackground = memo(function GlowBackground({ pager, pagerIndex =
     return { transform: [{ translateX: p.bandX * w }, { translateY: p.bandY * h }] };
   });
 
+  // The glow lives in the top half; its layers are no taller than it, so they stay cheap to hold and to move.
   const ox = w * OVER_X, oy = h * OVER_Y;
-  const lw = w + ox * 2, lh = h + oy * 2;
+  const lw = w + ox * 2, lh = oy + h * REACH;
   const layer = { left: -ox, top: -oy, width: lw, height: lh };
-  const bloomCx = ox + w * 0.76, bloomCy = oy - h * 0.01;
+  const circle = (g: Glow) => ({ cx: ox + w * g.x, cy: oy + h * g.y, rx: w * g.rx, ry: h * g.ry, gradientUnits: 'userSpaceOnUse' as const });
+  const bloomCx = ox + w * GLOW.bright.x, bloomCy = oy + h * GLOW.bright.y;
   return (
     <View style={[StyleSheet.absoluteFill, styles.base]} onLayout={onLayout} pointerEvents="none">
       <Animated.View renderToHardwareTextureAndroid style={[styles.layer, layer, bandLayer]}>
         <Svg width={lw} height={lh}>
           <Defs>
-            <RadialGradient id="band" cx={ox + w * 0.6} cy={oy + h * 0.2} rx={w * 0.95} ry={h * 0.32} gradientUnits="userSpaceOnUse">
-              <Stop offset="0" stopColor={band} stopOpacity={1} />
-              <Stop offset="0.5" stopColor={bandLow} stopOpacity={0.85} />
-              <Stop offset="1" stopColor={paper.color.bg} stopOpacity={0} />
+            <RadialGradient id="band" {...circle(GLOW.body)}>
+              <Stop offset="0" stopColor={bloomMid} stopOpacity={1} />
+              <Stop offset="0.36" stopColor={band} stopOpacity={1} />
+              <Stop offset="0.7" stopColor={bandLow} stopOpacity={1} />
+              <Stop offset="1" stopColor={bandLow} stopOpacity={0} />
             </RadialGradient>
           </Defs>
           <Rect x={0} y={0} width={lw} height={lh} fill="url(#band)" />
@@ -116,12 +121,16 @@ export const GlowBackground = memo(function GlowBackground({ pager, pagerIndex =
       <Animated.View renderToHardwareTextureAndroid style={[styles.layer, layer, { transformOrigin: [bloomCx, bloomCy, 0] }, bloomLayer]}>
         <Svg width={lw} height={lh}>
           <Defs>
-            <RadialGradient id="bloom" cx={bloomCx} cy={bloomCy} rx={w * 0.85} ry={h * 0.2} gradientUnits="userSpaceOnUse">
-              <Stop offset="0" stopColor={bloom} stopOpacity={1} />
-              <Stop offset="0.45" stopColor={bloomMid} stopOpacity={0.9} />
-              <Stop offset="1" stopColor={bloomMid} stopOpacity={0} />
+            <RadialGradient id="bloom" {...circle(GLOW.bright)}>
+              <Stop offset="0" stopColor={bloom} stopOpacity={GLOW.brightAlpha} />
+              <Stop offset="1" stopColor={bloom} stopOpacity={0} />
+            </RadialGradient>
+            <RadialGradient id="tint" {...circle(GLOW.tint)}>
+              <Stop offset="0" stopColor={TINT} stopOpacity={GLOW.tintAlpha} />
+              <Stop offset="1" stopColor={TINT} stopOpacity={0} />
             </RadialGradient>
           </Defs>
+          <Rect x={0} y={0} width={lw} height={lh} fill="url(#tint)" />
           <Rect x={0} y={0} width={lw} height={lh} fill="url(#bloom)" />
         </Svg>
       </Animated.View>

@@ -6,17 +6,21 @@ import { scheduleOnRN } from 'react-native-worklets';
 import { router, usePathname } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BlurTargetView } from 'expo-blur';
+import type { Instant } from '@parabolic/shared';
 import { DayPage } from './day/day-page';
 import { VoiceFab } from './fab/voice-fab';
 import { HealthPage } from './health-page';
+import { GlowBackground } from './home/glow-background';
 import { HomePage } from './home/home-page';
 import { EDGE_ONLY_PAGES, EDGE_WIDTH, FIRST_PAGE, LAST_PAGE, PAGE, homeEdge } from './pages';
-import { HEADER_HEIGHT } from './day/timeline-header';
 import { PagerIndicator } from './pager-indicator';
+import { DAY_TOP } from './top/layout';
+import type { Stage } from './top/stage';
+import { TopBar, useSkyStyle } from './top/top-bar';
 import { home } from '@/design/home-tokens';
 import { paper } from '@/design/paper-tokens';
-import { haptic, landing, spring } from '@/design/motion';
-import { pageStyle } from '@/design/transitions';
+import { flow, haptic, landing, spring } from '@/design/motion';
+import { NO_LEAP, pageStyle, presence, type Leap } from '@/design/transitions';
 import { useOrientationPolicy } from '@/design/orientation';
 import { mainBlurTarget } from '@/design/blur-target';
 import { afterFirstFrame } from '@/state/defer';
@@ -30,7 +34,8 @@ if (process.env.EXPO_PUBLIC_PARABOLIC_LABS === '1') {
 }
 
 /**
- * The main screens side by side: Holding co. (your AI-led organisation), Home (the brief), Day (timeline + energy) and Health.
+ * The main screens: Holding co. (labs), Home (the brief), Day (timeline + energy) and Health. They share one top and one
+ * glow, which stay where they are while the page under them gives way to the next.
  * A horizontal pan pages between them; it fails on vertical movement, so the Home
  * calendar's collapse drag and the Day timeline's scroll keep working. On the Timeline
  * a sideways swipe changes the days instead, and only a swipe from the left edge pages back.
@@ -44,10 +49,19 @@ export function MainPager() {
   // Built on the first visit and kept, so a person who never opens Health never pays for it.
   const [healthUsed, setHealthUsed] = useState(false);
   if (page === PAGE.health && !healthUsed) setHealthUsed(true);
-  const collapse = useSharedValue(1); // the week card shows one week until it is dragged open (Paper: "Round 6d")
-  const weekLock = useSharedValue(0); // 1 while a finger is on the calendar card
-  const ignore = useSharedValue(0); // the current pager drag began on the card, or Home is showing Today or Due
-  const vpos = useSharedValue(0); // Home's vertical page: 0 Home, 1 Today, 2 Due
+  const ignore = useSharedValue(0); // the current pager drag began on the calendar, or Home is showing Today or Due
+  const leap = useSharedValue<Leap>(NO_LEAP);
+  const vpos = useSharedValue(0);
+  const collapse = useSharedValue(1); // the calendar shows one week until it is opened
+  const extra = useSharedValue(0);
+  const weekLock = useSharedValue(0);
+  const pull = useSharedValue(0);
+  const strain = useSharedValue(0);
+  const hasQueue = useSharedValue(0);
+  const heading = useSharedValue<Instant>(useStore.getState().selectedDay);
+  const stage = useMemo<Stage>(() => ({ pos, leap, vpos, collapse, extra, lock: weekLock, pull, strain, hasQueue, heading }),
+    [pos, leap, vpos, collapse, extra, weekLock, pull, strain, hasQueue, heading]);
+  const openReview = useRef<((i: number) => void) | null>(null);
   const [vpage, setVPage] = useState(0);
   const [quickCreating, setQuickCreating] = useState(false);
   const blurTarget = mainBlurTarget;
@@ -65,10 +79,18 @@ export function MainPager() {
   const goTo = useCallback((to: number) => {
     const n = Math.max(FIRST_PAGE, to);
     if (at.current.vpage !== 0) { vpos.set(withSpring(0, spring.settle)); setVPage(0); }
-    pos.set(withSpring(n, spring.settle));
-    if (n !== at.current.page) haptic.tick();
+    if (n !== at.current.page) {
+      haptic.tick();
+      if (pull.get() > 0) pull.set(withSpring(0, spring.settle));
+      const from = Math.round(pos.get());
+      const l = leap.get();
+      // Turning back in the middle of a leap stays on it, so the page between never shows.
+      const same = l.from !== l.to && (n === l.from || n === l.to) && Math.abs(pos.get() - n) > 0.02;
+      if (!same) leap.set(Math.abs(n - from) > 1 ? { from, to: n } : NO_LEAP);
+    }
+    pos.set(withSpring(n, flow.page));
     setPage(n);
-  }, [pos, vpos]);
+  }, [pos, vpos, leap, pull]);
 
   // Notify DayPage imperatively when the user enters the Timeline so DayPage's three pages never re-render on page switch.
   const timelineFocusListeners = useRef(new Set<() => void>());
@@ -103,6 +125,7 @@ export function MainPager() {
     onActivate: () => {
       'worklet';
       ignore.set(weekLock.get() || vpos.get() > 0.02 ? 1 : 0);
+      leap.set(NO_LEAP);
       start.value = pos.value;
     },
     onUpdate: e => {
@@ -120,10 +143,10 @@ export function MainPager() {
       // A flick moves one page from where the drag began, never two.
       if (e.velocityX < -450) n = Math.min(LAST_PAGE, Math.floor(start.value) + 1);
       if (e.velocityX > 450) n = Math.max(FIRST_PAGE, Math.ceil(start.value) - 1);
-      pos.value = withSpring(n, spring.settle);
+      pos.value = withSpring(n, flow.page);
       scheduleOnRN(setPage, n);
     },
-  }), [W, ignore, weekLock, vpos, start, pos]);
+  }), [W, ignore, weekLock, vpos, start, pos, leap]);
   const pan = usePanGesture(useMemo(() => pagerPan(!landscape && !edgeOnly), [pagerPan, landscape, edgeOnly]));
   const edgePan = usePanGesture(useMemo(() => pagerPan(!landscape && edgeOnly), [pagerPan, landscape, edgeOnly]));
 
@@ -145,11 +168,15 @@ export function MainPager() {
     return () => sub.remove();
   }, [page, vpage, goTo]);
 
-  const track = useAnimatedStyle(() => ({ transform: [{ translateX: -pos.value * W }] }));
-  const holdingPage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.holding, W));
-  const homePage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.home, W));
-  const timelinePage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.timeline, W));
-  const healthPage = useAnimatedStyle(() => pageStyle(pos.value, PAGE.health, W));
+  const holdingPage = useAnimatedStyle(() => pageStyle(presence(pos.get(), PAGE.holding, leap.get()), W));
+  const homePage = useAnimatedStyle(() => pageStyle(presence(pos.get(), PAGE.home, leap.get()), W, true));
+  const timelinePage = useAnimatedStyle(() => pageStyle(presence(pos.get(), PAGE.timeline, leap.get()), W));
+  const healthPage = useAnimatedStyle(() => pageStyle(presence(pos.get(), PAGE.health, leap.get()), W));
+  const sky = useSkyStyle(stage);
+  const goHealth = useCallback(() => goTo(PAGE.health), [goTo]);
+  const review = useCallback((i: number) => openReview.current?.(i), []);
+  /** Pages lie on top of each other: only the one you are on takes touches and is read out. */
+  const layer = (n: number) => ({ pointerEvents: page === n ? 'box-none' as const : 'none' as const, importantForAccessibility: page === n ? 'auto' as const : 'no-hide-descendants' as const });
   const fabInset = useMemo(() => (landscape ? { right: insets.right + 24, bottom: 16 } : undefined), [landscape, insets.right]);
 
   return (
@@ -158,18 +185,20 @@ export function MainPager() {
       <VoiceFab hidden={quickCreating} inset={fabInset}>
         <BlurTargetView ref={blurTarget} style={styles.root}>
           <GestureDetector gesture={pan}>
-            <Animated.View style={[styles.track, { width: W * (LAST_PAGE + 1) }, track]}>
-              <Animated.View style={[{ width: W }, holdingPage]}>{beside && HoldingPage && <HoldingPage />}</Animated.View>
-              <Animated.View style={[{ width: W }, homePage]}><HomePage collapse={collapse} lock={weekLock} vpos={vpos} pagerPos={pos} onVPage={setVPage} onPage={goTo} /></Animated.View>
-              <Animated.View style={[{ width: W }, timelinePage]}>{beside && <DayPage subscribeFocus={subscribeTimelineFocus} subscribeInView={subscribeTimelineInView} onQuickCreate={setQuickCreating} />}</Animated.View>
-              <Animated.View style={[{ width: W }, healthPage]}>{healthUsed && <HealthPage pager={pos} shown={page === PAGE.health} />}</Animated.View>
-            </Animated.View>
+            <View style={styles.root}>
+              {!landscape && <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.sky, sky]}><GlowBackground pager={pos} pagerIndex={PAGE.home} /></Animated.View>}
+              {HoldingPage && <Animated.View {...layer(PAGE.holding)} style={[StyleSheet.absoluteFill, holdingPage]}>{beside && <HoldingPage />}</Animated.View>}
+              <Animated.View {...layer(PAGE.home)} style={[StyleSheet.absoluteFill, homePage]}><HomePage stage={stage} reviewRef={openReview} onVPage={setVPage} onPage={goTo} /></Animated.View>
+              <Animated.View {...layer(PAGE.timeline)} style={[StyleSheet.absoluteFill, timelinePage]}>{beside && <DayPage stage={stage} subscribeFocus={subscribeTimelineFocus} subscribeInView={subscribeTimelineInView} onQuickCreate={setQuickCreating} />}</Animated.View>
+              <Animated.View {...layer(PAGE.health)} style={[StyleSheet.absoluteFill, healthPage]}>{healthUsed && <HealthPage stage={stage} shown={page === PAGE.health} />}</Animated.View>
+              {!landscape && page !== PAGE.holding && <TopBar stage={stage} live={vpage === 0} onHealth={goHealth} onReview={review} />}
+            </View>
           </GestureDetector>
         </BlurTargetView>
         {!landscape && edgeOnly && (
           // Starts under the header so the chips and arrows there stay tappable.
           <GestureDetector gesture={edgePan}>
-            <View style={[styles.edge, { top: insets.top + HEADER_HEIGHT, [homeEdge(page)]: 0 }]} />
+            <View style={[styles.edge, { top: insets.top + DAY_TOP, [homeEdge(page)]: 0 }]} />
           </GestureDetector>
         )}
         {/* A draft event's sheet takes the bottom of the screen, as in Google Calendar: no plus or page pill under it. */}
@@ -216,7 +245,7 @@ function RotationVeil({ veil }: { veil: SharedValue<number> }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: paper.color.bg, overflow: 'hidden' },
-  track: { flex: 1, flexDirection: 'row' },
+  sky: { transformOrigin: 'top' },
   edge: { position: 'absolute', bottom: 0, width: EDGE_WIDTH },
   veil: { backgroundColor: paper.color.bg },
 });

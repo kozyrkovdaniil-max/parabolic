@@ -54,7 +54,7 @@ describe('the Health tab', () => {
       await act(async () => { button(tree, 'Health')!.props.onPress(); });
       const { selectedDay, settings } = useStore.getState();
       const other = addDays(selectedDay, -1, settings.timeZone);
-      const day = tree.root.findAll(n => n.props.accessibilityRole === 'tab' && n.props.accessibilityLabel === '19' && typeof n.props.onPress === 'function')[0]!;
+      const day = tree.root.findAll(n => n.props.accessibilityLabel === 'MON 19' && typeof n.props.onPress === 'function')[0]!;
       await act(async () => { day.props.onPress(); });
       expect(useStore.getState().selectedDay).toBe(other);
     });
@@ -74,19 +74,19 @@ describe('the Health tab', () => {
     });
   });
 
-  it('keeps every sky it adds tied to the pager, so none runs its clock off screen', async () => {
+  it('shares one sky, tied to the pager, so none runs its clock off screen', async () => {
     await open(async tree => {
       await act(async () => { button(tree, 'Health')!.props.onPress(); });
       const skies = tree.root.findAll(n => typeof n.type !== 'string' && n.props.pagerIndex !== undefined && n.props.pager);
-      expect([...new Set(skies.map(n => n.props.pagerIndex as number))].sort()).toEqual([1, 3]);
+      expect([...new Set(skies.map(n => n.props.pagerIndex as number))].sort()).toEqual([1]);
     });
   });
 
-  it('opens from the readiness ring, at rest and in the compact bar', async () => {
+  it('opens from the readiness ring, of which there is one', async () => {
     await open(async tree => {
       const rings = tree.root.findAll(n => /^Readiness .* Open Health\.$/.test(String(n.props.accessibilityLabel)) && typeof n.props.onPress === 'function');
-      expect(new Set(rings.map(n => n.props.onPress)).size).toBe(2);
-      for (const ring of [rings[0]!, rings.at(-1)!]) {
+      expect(new Set(rings.map(n => n.props.onPress)).size).toBe(1);
+      for (const ring of [rings[0]!]) {
         await act(async () => { button(tree, 'Home')!.props.onPress(); });
         await act(async () => { ring.props.onPress(); });
         expect(button(tree, 'Health')!.props.accessibilityState).toEqual({ selected: true });

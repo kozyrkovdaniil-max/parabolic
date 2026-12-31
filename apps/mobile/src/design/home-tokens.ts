@@ -6,29 +6,22 @@
 export const home = {
   /** The aura through the day, as [bright, mid, deep, low]. `state/sky.ts` blends these by the sun's position. */
   sky: {
-    firstLight: ['#8FA8E8', '#3A4FA8', '#161F5C', '#080C28'],
-    morning: ['#9ADBFF', '#2E8CF0', '#0B3F9E', '#041A45'],
-    midday: ['#38A8FF', '#0B62E8', '#073A9C', '#031540'],
-    afternoon: ['#6FC4F5', '#1C6FC9', '#0C3F7E', '#051C3A'],
-    golden: ['#FFC26B', '#E0662F', '#7A2740', '#2A1030'],
-    sunset: ['#FF7E5F', '#B83A5E', '#4E1B66', '#1A0C38'],
-    blue: ['#4F7DF0', '#1A3FB0', '#0B1F6E', '#040C30'],
-    night: ['#5B34C9', '#2A1670', '#170B45', '#0A0620'],
+    firstLight: ['#5B7FE8', '#2A55B8', '#122C72', '#071538'],
+    morning: ['#5FB2FF', '#2374D6', '#0D3F96', '#041637'],
+    midday: ['#4B9BFF', '#1C63CF', '#0D3F96', '#041637'],
+    afternoon: ['#4B9BFF', '#1C63CF', '#0D3F96', '#041637'],
+    golden: ['#6F8BFF', '#2F5FD0', '#17398F', '#081838'],
+    sunset: ['#7C74FF', '#3A50C8', '#1D3088', '#0A1436'],
+    blue: ['#4F7DF0', '#1F55C4', '#0D3688', '#041435'],
+    night: ['#4B8BFF', '#1A58BC', '#0C3884', '#041433'],
   },
   /** Distances in points from the mockup frame. */
   layout: {
-    sideInset: 17, // card, greeting
-    gauge: 46, // outer diameter; x 14 → 59
-    gaugeLeft: 14,
-    gaugeToDate: 8, // gauge right edge 59 → "20" at 68 (minus glyph bearing)
-    avatar: 40, // x 345 → 385, y 66 → 106
-    headerToCard: 18, // header bottom → week card top (Paper: "Round 6d / Home · wordmark")
-    cardRadius: 26,
-    cardPadV: 10, // week card 84 tall: 10 + 64 + 10
-    row: 64, // week row pitch
-    cellW: 46,
-    cellH: 64,
-    cellRadius: 16,
+    sideInset: 16,
+    gauge: 40,
+    gaugeLeft: 16,
+    gaugeToDate: 9,
+    avatar: 36,
     cardToHandle: 3, // 417 → 422 (render-calibrated)
     handleW: 79,
     handleH: 4,
@@ -36,19 +29,19 @@ export const home = {
     dot: 12,
     dotGap: 4,
     dotsToWeather: 30, // 450 → 483 (render-calibrated)
-    weatherIcon: 35,
+    weatherIcon: 26,
     weatherToGreeting: 27, // icon bottom 518 → greeting cap top ≈ 545
     fab: 52, // the plus button's size; other controls are placed level with it
     fabBottom: 50, // from the screen's bottom edge
   },
   type: {
-    date: { fontSize: 48, fontWeight: '800' as const, letterSpacing: -1.84 }, // cap height 28
-    month: { fontSize: 22, fontWeight: '400' as const, letterSpacing: -0.22 }, // cap height 17
-    weekday: { fontSize: 11, lineHeight: 14, fontWeight: '700' as const, letterSpacing: 0.88 },
-    dayNumber: { fontSize: 17, lineHeight: 20, letterSpacing: -0.17 },
-    temperature: { fontSize: 30, fontWeight: '700' as const, letterSpacing: -0.5 },
-    location: { fontSize: 15, fontWeight: '400' as const },
-    greeting: { fontSize: 30, lineHeight: 36, fontWeight: '400' as const, letterSpacing: -0.9 }, // cap 21, pitch 39
+    date: { fontSize: 38, lineHeight: 47, fontWeight: '600' as const, letterSpacing: -0.8 },
+    month: { fontSize: 18, lineHeight: 24, fontWeight: '400' as const, letterSpacing: -0.1 },
+    weekday: { fontSize: 10, lineHeight: 12, fontWeight: '600' as const, letterSpacing: 0.2 },
+    dayNumber: { fontSize: 17, lineHeight: 20, fontWeight: '600' as const, letterSpacing: -0.1 },
+    temperature: { fontSize: 22, fontWeight: '600' as const, letterSpacing: -0.5 },
+    location: { fontSize: 14, fontWeight: '400' as const },
+    greeting: { fontSize: 26, lineHeight: 34, fontWeight: '400' as const, letterSpacing: -0.3 },
     gauge: { fontSize: 13, fontWeight: '700' as const },
     avatar: { fontSize: 20, fontWeight: '700' as const },
   },

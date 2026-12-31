@@ -25,6 +25,30 @@ export const spring = {
 const fab = (k: number, zeta: number) =>
   ({ mass: 1, stiffness: k, damping: 2 * zeta * Math.sqrt(k), reduceMotion: ReduceMotion.System }) satisfies WithSpringConfig;
 
+/**
+ * The springs of the main pages, taken from the interactive prototype. Each is a stiffness and a damping ratio, so
+ * how far one overshoots is read straight off the second number.
+ */
+export const flow = {
+  /** One main page giving way to another. */
+  page: fab(240, 0.88),
+  /** The week strip opening into the month, and back. */
+  month: fab(280, 0.8),
+  /** The edges of the selected day's pill: the front one runs ahead, the back one catches up. */
+  lead: fab(640, 0.74),
+  trail: fab(250, 0.78),
+  /** Rings filling. */
+  ring: fab(70, 0.86),
+  /** The energy curve swelling out of the rail. */
+  curve: fab(90, 0.68),
+  /** Blocks arriving on a page. */
+  wake: fab(230, 0.68),
+  /** Words giving way to other words. */
+  say: fab(380, 1),
+  /** The glow behind the pages. */
+  aurora: fab(40, 0.7),
+} as const;
+
 /** The microphone level (`voice/dictation.ts`). Move it with `withMomentum`. */
 export const fabSpring = {
   level: fab(300, 0.55),

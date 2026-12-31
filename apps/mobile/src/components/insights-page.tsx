@@ -2,11 +2,15 @@ import { useMemo, type ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { Press } from '@/components/press';
 import { router } from 'expo-router';
-import { type SharedValue } from 'react-native-reanimated';
+import Animated, { useAnimatedScrollHandler, useAnimatedStyle, useSharedValue, type SharedValue } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MIN_BASELINE_DAYS, computeBaseline, dailySeries, signalsForDay, usualBand } from '@parabolic/scheduler';
-import { WEEKDAY_LETTERS_MON, formatDuration, startOfDay, toWall } from '@parabolic/shared';
+import { formatDuration, startOfDay } from '@parabolic/shared';
 import { Note, Icon } from '@/design/primitives';
-import { Screen } from '@/components/screen';
+import { PAGE_TOP } from '@/components/top/layout';
+import { TopCover } from '@/components/top/top-cover';
+import { monthPush, type Stage } from '@/components/top/stage';
+import { home } from '@/design/home-tokens';
 import { InsightRows, type InsightRowData } from '@/components/insights/rows';
 import { InsightRings } from '@/components/insights/rings';
 import { paper } from '@/design/paper-tokens';
@@ -14,27 +18,29 @@ import { haptic } from '@/design/motion';
 import { against, dayStats, estimateOver, insightRings, readinessReason, signalWord, sleepAgainst, sleepWord } from '@/state/insights';
 import { viewDays } from '@/state/timeline';
 import { useHealthWorld } from '@/state/engine';
-import { useStore } from '@/state/store';
 
 /**
  * Insights: what you did (performance) and how your body is doing against your own baseline (recovery).
  * Only what the app recorded; missing readings say "no data" and never lower your capacity.
  * The body of the Health page, which draws the sky behind it and adds a `lead` under the summary and more below the rows.
  */
-export function InsightsPage({ pos, shown, lead, children }: {
+export function InsightsPage({ stage, pos, shown, lead, children }: {
+  stage: Stage;
   /** Drives the rings' draw-in: they draw when it is near 0. */
   pos: SharedValue<number>;
   /** False while the page is off screen: it then keeps its last readings and does no work. */
   shown: boolean;
   lead?: ReactNode; children?: ReactNode;
 }) {
+  const insets = useSafeAreaInsets();
+  const scrollY = useSharedValue(0);
+  const onScroll = useAnimatedScrollHandler(e => { scrollY.set(e.contentOffset.y); });
+  const push = useAnimatedStyle(() => ({ transform: [{ translateY: monthPush(stage) }] }));
   const { s: world, input, capacity: cap } = useHealthWorld(shown);
   const { tasks, sessions, recommendations: recs, samples, reports, demo, selectedDay: day } = world;
   const capacity = cap.value;
   const tz = input.settings.timeZone;
   const today = startOfDay(input.now, tz);
-  // The day is the app's selected day, shared with Home and the Timeline, so what you pick here is what the calendar opens on.
-  const setDay = useStore(s => s.selectDay);
   const week = viewDays('week', day, tz);
   const st = useMemo(() => dayStats({ day, tz, tasks, sessions, recs }), [day, tz, tasks, sessions, recs]);
   const isToday = day === today;
@@ -83,25 +89,13 @@ export function InsightsPage({ pos, shown, lead, children }: {
 
   return (
     <View style={styles.root}>
-    <Screen title="Health" embedded bare>
-      <InsightRings rings={rings} readiness={capacity} pos={pos} />
+    <Animated.ScrollView onScroll={onScroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: insets.top + PAGE_TOP + 10, paddingBottom: 170 }}>
+      <Animated.View style={[styles.body, push]}>
+      <InsightRings rings={rings} pos={pos} />
       <Text style={styles.reason}>
         {reason.map((p, i) => <Text key={i} style={p.strong && styles.reasonStrong}>{p.text}</Text>)}
       </Text>
       {lead}
-      <View style={styles.strip} accessibilityRole="tablist">
-        {week.map((d, i) => {
-          const on = d === day;
-          return (
-            <Press key={d} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${toWall(d, tz).day}${d === today ? ', today' : ''}`}
-              onPress={() => { haptic.tick(); setDay(d); }} style={[styles.dayHit, on && styles.dayOn]}>
-              <Text style={[styles.dayLetter, on && { color: paper.color.textPrimary }]}>{WEEKDAY_LETTERS_MON[i]}</Text>
-              <Text style={styles.dayNum}>{toWall(d, tz).day}</Text>
-            </Press>
-          );
-        })}
-      </View>
-
       <InsightRows rows={rows} />
 
       <Press accessibilityRole="button" accessibilityLabel="See today in detail" onPress={() => { haptic.tap(); router.push('/insights-today'); }} style={styles.link}>
@@ -109,20 +103,18 @@ export function InsightsPage({ pos, shown, lead, children }: {
       </Press>
       {children}
       <Note>Health data stays on this device. {demo ? 'Demo data: these readings are made up.' : samples.length ? 'Readings come from Health Connect.' : 'No health readings yet. Connect Health Connect in Profile → Health.'}</Note>
-    </Screen>
+      </Animated.View>
+    </Animated.ScrollView>
+    <TopCover height={insets.top + PAGE_TOP} scrollY={scrollY} stage={stage} />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  reason: { color: paper.color.textSecondary, fontSize: 20, lineHeight: 26 },
-  reasonStrong: { color: paper.color.textPrimary, fontWeight: '700' },
-  strip: { flexDirection: 'row', backgroundColor: paper.color.surfaceGlass, borderRadius: paper.radius.lg, padding: 6, borderWidth: 1, borderColor: paper.color.surfaceChip },
-  dayHit: { flex: 1, minHeight: 56, alignItems: 'center', justifyContent: 'center', borderRadius: paper.radius.md, gap: 2 },
-  dayOn: { backgroundColor: paper.color.surfaceSelected },
-  dayLetter: { color: paper.color.textTertiary, fontSize: 13, fontWeight: '700' },
-  dayNum: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  body: { paddingHorizontal: home.layout.sideInset, gap: 14 },
+  reason: { color: '#C7D3EA', fontSize: 18, lineHeight: 26 },
+  reasonStrong: { color: paper.color.textPrimary, fontWeight: '600' },
   link: { flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 },
   linkText: { color: paper.color.accentCobalt, fontSize: 15, fontWeight: '700' },
 });

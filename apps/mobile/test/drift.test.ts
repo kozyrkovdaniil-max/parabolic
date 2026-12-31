@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HOUR, fromWall } from '@parabolic/shared';
-import { DRIFT_AT_REST, driftPose, type DriftPose } from '../src/design/drift';
+import { DRIFT_AT_REST, GLOW, TINT, driftPose, type DriftPose } from '../src/design/drift';
 import { home } from '../src/design/home-tokens';
 import { paper } from '../src/design/paper-tokens';
 import { skyAt, type Sky } from '../src/state/sky';
@@ -30,9 +30,12 @@ function pixel(x: number, y: number, sky: Sky, p: DriftPose): RGB {
   const [bright, mid, deep, low] = sky.map(rgb) as [RGB, RGB, RGB, RGB];
   const bg = rgb(paper.color.bg);
   let out: RGB = bg;
+  const { body, bright: spot, tint } = GLOW;
+  const violet = rgb(TINT);
   const layers: [number, number, number, number, Stop[]][] = [
-    [W * 0.6 + p.bandX * W, H * 0.2 + p.bandY * H, W * 0.95, H * 0.32, [[0, deep, 1], [0.5, low, 0.85], [1, bg, 0]]],
-    [W * 0.76 + p.bloomX * W, -H * 0.01 + p.bloomY * H, W * 0.85 * p.bloomScale, H * 0.2 * p.bloomScale, [[0, bright, 1], [0.45, mid, 0.9], [1, mid, 0]]],
+    [W * (body.x + p.bandX), H * (body.y + p.bandY), W * body.rx, H * body.ry, [[0, mid, 1], [0.36, deep, 1], [0.7, low, 1], [1, low, 0]]],
+    [W * (tint.x + p.bloomX), H * (tint.y + p.bloomY), W * tint.rx, H * tint.ry, [[0, violet, GLOW.tintAlpha], [1, violet, 0]]],
+    [W * (spot.x + p.bloomX), H * (spot.y + p.bloomY), W * spot.rx * p.bloomScale, H * spot.ry * p.bloomScale, [[0, bright, GLOW.brightAlpha], [1, bright, 0]]],
   ];
   for (const [cx, cy, rx, ry, stops] of layers) {
     const { pm, a } = ramp(Math.hypot((x - cx) / rx, (y - cy) / ry), stops);
@@ -77,7 +80,7 @@ describe('headlines over the aura', () => {
   const midnight = fromWall(2026, 11, 5, 0, 0, TZ);
   const day: Sky[] = [...Object.values(home.sky), ...Array.from({ length: 48 }, (_, i) => skyAt(midnight + (i * HOUR) / 2, TZ, null))];
   const box: [number, number][] = [];
-  for (let x = 17; x <= 385; x += 46) for (let y = 84; y <= 240; y += 26) box.push([x, y]);
+  for (let x = 17; x <= 385; x += 46) for (let y = 20; y <= 240; y += 22) box.push([x, y]);
 
   it.each([
     ['light words', paper.color.textOnSky],

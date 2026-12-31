@@ -101,8 +101,15 @@ describe('a low-capacity day', () => {
 
   it('never changes the sky to a different hue family at golden hour', () => {
     const [r, g, b] = [1, 3, 5].map(i => parseInt(dimSky(home.sky.golden)[0].slice(i, i + 2), 16)) as [number, number, number];
-    expect(r).toBeGreaterThan(b);
-    expect(r).toBeGreaterThan(g);
+    expect(b).toBeGreaterThan(g);
+    expect(g).toBeGreaterThan(r);
+  });
+
+  it('stays blue at every hour: no sky is warmer than it is blue', () => {
+    for (const sky of Object.values(home.sky)) for (const c of sky) {
+      const [r, g, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)) as [number, number, number];
+      expect(b).toBeGreaterThan(Math.max(r, g));
+    }
   });
 
   it('counts as low only below the threshold', () => {

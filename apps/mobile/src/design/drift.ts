@@ -29,3 +29,17 @@ export function driftPose(seconds: number): DriftPose {
     bandY: -0.02 * wave(seconds, 29),
   };
 }
+
+export interface Glow { x: number; y: number; rx: number; ry: number }
+/**
+ * Three soft circles hung from the top edge, as shares of the screen (the prototype's, on its 360 x 740 phone): the
+ * body of the glow, a brighter spot to the right, and a violet tint to the left. The contrast test paints with these too.
+ */
+export const GLOW = {
+  body: { x: 0.5, y: -0.014, rx: 0.806, ry: 0.432 },
+  bright: { x: 0.8, y: -0.027, rx: 0.5, ry: 0.257 },
+  tint: { x: 0.083, y: -0.02, rx: 0.472, ry: 0.236 },
+  brightAlpha: 0.28,
+  tintAlpha: 0.24,
+} as const;
+export const TINT = '#4A55FF';

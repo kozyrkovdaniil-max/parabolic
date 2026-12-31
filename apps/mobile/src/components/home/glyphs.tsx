@@ -59,7 +59,7 @@ export function CountGlyph({ n, width = 30, height = 29, color = paper.color.tex
         <Rect x={2} y={2.5} width={20} height={19} rx={4} stroke={color} strokeWidth={1.8} fill="none" />
         <Line x1={2.5} y1={6.6} x2={21.5} y2={6.6} stroke={color} strokeWidth={1.4} />
       </Svg>
-      <Text style={{ color, fontSize: 15, fontWeight: '700', marginTop: 4, fontVariant: ['tabular-nums'] }}>{n > 99 ? '99' : n}</Text>
+      <Text style={{ color, fontSize: Math.round(height * 0.5), fontWeight: '600', marginTop: 4, fontVariant: ['tabular-nums'] }}>{n > 99 ? '99' : n}</Text>
     </View>
   );
 }

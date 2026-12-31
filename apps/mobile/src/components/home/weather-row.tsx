@@ -14,8 +14,8 @@ export function WeatherRow({ place, forecast, status, night, rainy }: { place: P
   const open = () => { haptic.tap(); router.push('/weather-city'); };
   if (!place) {
     return (
-      <Press accessibilityRole="button" accessibilityLabel="Add your city for the forecast" onPress={open} style={styles.cityButton}>
-        <Icon n="pin" s={18} c={paper.color.icon} />
+      <Press accessibilityRole="button" accessibilityLabel="Add your city for the forecast" onPress={open} hitSlop={{ top: 4, bottom: 4 }} style={styles.cityButton}>
+        <Icon n="pin" s={13} c={paper.color.icon} />
         <Text style={styles.cityButtonText}>Add your city for the forecast</Text>
       </Press>
     );
@@ -38,8 +38,8 @@ export function WeatherRow({ place, forecast, status, night, rainy }: { place: P
 }
 
 const styles = StyleSheet.create({
-  weather: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 19, marginTop: 11, minHeight: 44 },
-  cityButton: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', marginLeft: 19, marginTop: 14, minHeight: 44, paddingHorizontal: 14, borderRadius: paper.radius.full, backgroundColor: paper.color.surfaceChip },
-  cityButtonText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700' },
+  weather: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingLeft: 16, minHeight: 44 },
+  cityButton: { flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start', marginLeft: 16, minHeight: 38, paddingHorizontal: 13, borderRadius: paper.radius.full, backgroundColor: paper.color.surfaceChip },
+  cityButtonText: { color: paper.color.textPrimary, fontSize: 13, fontWeight: '600' },
   place: { flexDirection: 'row', alignItems: 'center', gap: 4, marginLeft: 6, marginTop: 4 },
 });
