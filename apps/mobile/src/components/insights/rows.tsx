@@ -45,7 +45,7 @@ function InsightRow({ r }: { r: InsightRowData }) {
         <Text style={[styles.reason, r.amber && { color: paper.color.accentYellow }]} numberOfLines={1}>{r.reason}</Text>
       </View>
       {r.trend && <Sparkline values={r.trend} color={r.color} width={78} height={30} dot />}
-      <View ref={number} collapsable={false}><Text style={styles.value} numberOfLines={1}>{r.value}</Text></View>
+      <View style={styles.slot}><View ref={number} collapsable={false}><Text style={styles.value} numberOfLines={1}>{r.value}</Text></View></View>
       <View style={styles.chev}>{r.onPress && <Icon n="right" s={14} c={paper.color.textTertiary} />}</View>
     </>
   );
@@ -64,5 +64,7 @@ const styles = StyleSheet.create({
   title: { color: paper.color.textPrimary, fontSize: 15, lineHeight: 21, fontWeight: '600' },
   reason: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 18 },
   value: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 22, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  // One width for every value, so the trend lines stand in one column.
+  slot: { minWidth: 76, alignItems: 'flex-end' },
   chev: { width: 14, alignItems: 'flex-end' },
 });
