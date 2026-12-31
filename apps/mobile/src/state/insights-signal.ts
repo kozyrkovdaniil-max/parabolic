@@ -54,22 +54,27 @@ export function dayWord(run: number): string {
   return `${run} days in a row`;
 }
 
-export interface LinePath { d: string; len: number; /** Readings with a gap on both sides: drawn as dots, since a line needs two points. */ dots: number[] }
+export interface CurvePath { d: string; /** The same curve closed down to `floor`, for the shade under it. */ area: string }
 
-/** The path of a line chart with a break at every day with no reading. A lone reading is returned in `dots`. */
-export function linePath(series: (number | undefined)[], x: (i: number) => number, y: (v: number) => number): LinePath {
-  let d = '';
-  let len = 0;
-  let prev = -1;
-  const dots: number[] = [];
-  series.forEach((v, i) => {
-    if (v == null) { prev = -1; return; }
-    if (prev < 0 && series[i + 1] == null) { dots.push(i); return; }
-    d += `${prev < 0 ? 'M' : 'L'}${x(i).toFixed(1)} ${y(v).toFixed(1)} `;
-    if (prev >= 0) len += Math.hypot(x(i) - x(prev), y(v) - y(series[prev]!));
-    prev = i;
-  });
-  return { d, len: Math.ceil(len) + 1, dots };
+/**
+ * A smooth line through the readings, broken at every day with no reading. It is level at each reading, so it never
+ * swings past one. A lone reading has no line; the chart marks every reading with a dot.
+ */
+export function curvePath(series: (number | undefined)[], x: (i: number) => number, y: (v: number) => number, floor: number): CurvePath {
+  let d = '', area = '';
+  const n = (v: number) => v.toFixed(1);
+  for (let i = 0; i < series.length; i++) {
+    if (series[i] == null || series[i + 1] == null) continue;
+    const from = i;
+    let run = `M${n(x(i))} ${n(y(series[i]!))}`;
+    for (; series[i + 1] != null; i++) {
+      const mid = n((x(i) + x(i + 1)) / 2);
+      run += `C${mid} ${n(y(series[i]!))} ${mid} ${n(y(series[i + 1]!))} ${n(x(i + 1))} ${n(y(series[i + 1]!))}`;
+    }
+    d += run;
+    area += `${run}L${n(x(i))} ${n(floor)}L${n(x(from))} ${n(floor)}Z`;
+  }
+  return { d, area };
 }
 
 /** The size of a change in whole points; 0 for anything that rounds to nothing. */

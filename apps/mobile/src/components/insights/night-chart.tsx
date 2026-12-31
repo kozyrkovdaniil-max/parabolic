@@ -1,13 +1,15 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import Animated, { Easing, ReduceMotion, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, ReduceMotion, interpolateColor, useAnimatedStyle, useSharedValue, withDelay, withSpring, withTiming, type SharedValue } from 'react-native-reanimated';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { scheduleOnRN } from 'react-native-worklets';
 import Svg, { Circle, G, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { sleepCycles } from '@parabolic/scheduler';
 import { formatHM, minuteOfDay, MINUTE, type Instant, type NightDetail, type SleepSegment, type SleepStage, type SleepStageMinutes } from '@parabolic/shared';
 import { DIMMED, DIM_MS, RESTORE_MS } from '@/components/insights/parts/motion';
-import { haptic } from '@/design/motion';
+import { NIGHTS_SHOWN } from '@/state/insights-sleep';
+import { nightX, type BarShape } from '@/components/insights/night-windows-chart';
+import { flow, haptic } from '@/design/motion';
 import { paper } from '@/design/paper-tokens';
 import { latestOnly } from '@/state/chart-hold';
 import { PHASE_LABEL, readoutAt } from '@/state/insights-night';
@@ -18,7 +20,7 @@ const LABEL = 46, CYCLE_H = 20, LANES_H = 122, AXIS_H = 30, HR_H = 66, LANE_H = 
 const LANE_Y: Record<SleepStage, number> = { awake: 8, rem: 38, light: 68, deep: 98 };
 const LANES: SleepStage[] = ['awake', 'rem', 'light', 'deep'];
 const WIPE_MS = 700;
-const HR_FOLLOWS_MS = 150;
+const HR_FOLLOWS_MS = 520;
 const DOT_R = 6, DOT_MS = 80;
 const HR_TOP = 22, HR_BOTTOM = 54;
 const wipeTiming = { duration: WIPE_MS, easing: Easing.out(Easing.quad), reduceMotion: ReduceMotion.System };
@@ -58,10 +60,33 @@ const Lanes = memo(function Lanes({ detail, w, tz }: { detail: NightDetail; w: n
       {quarters.map(q => <Line key={q} x1={q} x2={q} y1={0} y2={LANES_H} stroke={paper.color.surfaceChip} />)}
       {LANES.map(l => <SvgText key={l} x={0} y={LANE_Y[l] + 12} fontSize={13} fill={paper.color.textSecondary}>{PHASE_LABEL[l]}</SvgText>)}
       <Path d={joins} fill="none" stroke={paper.color.dotInactive} />
-      {detail.segments.map(s => <Rect key={s.start} x={x(s.start)} y={LANE_Y[s.stage]} width={Math.max(1.5, x(s.end) - x(s.start))} height={LANE_H} fill={paper.phase[s.stage]} />)}
       <Axis start={detail.start} end={detail.end} w={w} tz={tz} top={LANES_H + 18} />
     </Svg>
   );
+});
+
+/**
+ * One phase on its way: it starts as its own slice of last night's bar in the 14 nights, white, and leaves for its lane
+ * in its colour, a moment after the phase before it. With no bar to start from it is simply in its lane.
+ */
+const Phase = memo(function Phase({ k, x, w, y, color, from, open }: {
+  k: number; x: number; w: number; y: number; color: string; from: { x: number; y: number; w: number; h: number } | null; open: SharedValue<number>;
+}) {
+  const style = useAnimatedStyle(() => {
+    if (!from) return { opacity: 1, transform: [{ translateX: 0 }, { translateY: 0 }, { scaleX: 1 }, { scaleY: 1 }], backgroundColor: color };
+    const p = Math.max(0, Math.min(1, open.get() * 1.45 - k * 0.021));
+    const q = p * p * (3 - 2 * p), rest = 1 - q;
+    return {
+      opacity: 1,
+      transform: [
+        { translateX: (from.x - (x + w / 2)) * rest },
+        { translateY: (from.y - (y + LANE_H / 2)) * rest - Math.sin(q * Math.PI) * 14 },
+        { scaleX: 1 + (from.w / w - 1) * rest }, { scaleY: 1 + (from.h / LANE_H - 1) * rest },
+      ],
+      backgroundColor: interpolateColor(q, [0, 0.62], ['#FFFFFF', color]),
+    };
+  }, [k, x, w, y, color, from]);
+  return <Animated.View pointerEvents="none" style={[styles.phase, { left: x, top: y, width: w, borderRadius: Math.min(4, w / 2) }, style]} />;
 });
 
 const Cycles = memo(function Cycles({ detail, w, held }: { detail: NightDetail; w: number; held: number | null }) {
@@ -142,7 +167,11 @@ function holdReader(detail: NightDetail, slots: number, span: number, report: (h
 const markSeen = () => useStore.getState().setChartHoldSeen();
 
 /** The night's phases in lanes with heart rate below, on one time axis. Hold and slide to read a moment. */
-export function NightChart({ detail, tz, low, onHold }: { detail: NightDetail; tz: string; low: { bpm: number; at: Instant } | null; onHold(h: NightHeld | null): void }) {
+export function NightChart({ detail, tz, low, onHold, bar }: {
+  detail: NightDetail; tz: string; low: { bpm: number; at: Instant } | null; onHold(h: NightHeld | null): void;
+  /** Last night's bar in the chart this one takes the place of, which had the same top and width. */
+  bar?: BarShape | null;
+}) {
   const [w, setW] = useState(0);
   const onLayout = (e: LayoutChangeEvent) => setW(Math.round(e.nativeEvent.layout.width));
   const hasHr = detail.heartRate.length > 0;
@@ -186,15 +215,16 @@ export function NightChart({ detail, tz, low, onHold }: { detail: NightDetail; t
     },
   });
 
-  // The night wipes left to right once, with heart rate following. Reduce Motion shows it at once.
-  const wipe = useSharedValue(0);
+  // The bar comes apart into its phases, then the lanes' names and lines fade in and heart rate is drawn below. Reduce
+  // Motion shows it at once.
+  const open = useSharedValue(0);
   const hrWipe = useSharedValue(0);
   useEffect(() => {
     if (w === 0) return;
-    wipe.set(withTiming(w, wipeTiming));
-    hrWipe.set(withDelay(HR_FOLLOWS_MS, withTiming(w, wipeTiming)));
-  }, [w, wipe, hrWipe]);
-  const wipeStyle = useAnimatedStyle(() => ({ width: wipe.get() }));
+    open.set(withSpring(1, flow.draw));
+    hrWipe.set(withDelay(bar ? HR_FOLLOWS_MS : 0, withTiming(w, wipeTiming)));
+  }, [w, bar, open, hrWipe]);
+  const laneStyle = useAnimatedStyle(() => ({ opacity: Math.max(0, Math.min(1, open.get() * 3 - 2)) }));
   const hrWipeStyle = useAnimatedStyle(() => ({ width: hrWipe.get() }));
   const dimStyle = useAnimatedStyle(() => {
     const dim = on.get() === 1;
@@ -224,10 +254,16 @@ export function NightChart({ detail, tz, low, onHold }: { detail: NightDetail; t
       <View onLayout={onLayout} style={{ height: total }}>
         {w > 0 && (
           <>
-            <Cycles detail={detail} w={w} held={held?.cycle ?? null} />
+            <Animated.View style={laneStyle}><Cycles detail={detail} w={w} held={held?.cycle ?? null} /></Animated.View>
             <View>
               <Animated.View style={dimStyle}>
-                <Animated.View style={[styles.clip, wipeStyle]}><Lanes detail={detail} w={w} tz={tz} /></Animated.View>
+                <Animated.View style={laneStyle}><Lanes detail={detail} w={w} tz={tz} /></Animated.View>
+                {detail.segments.map((seg, k) => {
+                  const left = x(seg.start), width = Math.max(1.5, x(seg.end) - x(seg.start) - 0.6);
+                  const part = (t: number) => (t - detail.start) / Math.max(1, detail.end - detail.start);
+                  const from = bar ? { x: nightX(NIGHTS_SHOWN - 1, w), y: bar.top - CYCLE_H + ((part(seg.start) + part(seg.end)) / 2) * bar.height, w: bar.width, h: Math.max(1, (part(seg.end) - part(seg.start)) * bar.height + 0.5) } : null;
+                  return <Phase key={seg.start} k={k} x={left} w={width} y={LANE_Y[seg.stage]} color={paper.phase[seg.stage]} from={from} open={open} />;
+                })}
               </Animated.View>
               {heldSeg ? (
                 <Svg width={w} height={LANES_H} style={StyleSheet.absoluteFill} pointerEvents="none">
@@ -273,6 +309,7 @@ export function DividedBar({ totals }: { totals: SleepStageMinutes }) {
 }
 
 const styles = StyleSheet.create({
+  phase: { position: 'absolute', height: LANE_H },
   clip: { overflow: 'hidden' },
   dot: { position: 'absolute', left: 0, width: DOT_R * 2, height: DOT_R * 2, borderRadius: DOT_R, borderWidth: 2, borderColor: paper.color.bg, backgroundColor: paper.color.textPrimary },
   guide: { position: 'absolute', top: CYCLE_H, left: 0, width: 2, backgroundColor: paper.color.textPrimary },

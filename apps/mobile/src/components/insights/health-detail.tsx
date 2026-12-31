@@ -4,7 +4,8 @@ import { capacityParts } from '@parabolic/scheduler';
 import { Note } from '@/design/primitives';
 import { Screen } from '@/components/screen';
 import { SleepDetail } from '@/components/insights/sleep-detail';
-import { UsualDifferenceChart } from '@/components/insights/usual-difference-chart';
+import { Follows } from '@/components/insights/in-place';
+import { SignalChart } from '@/components/insights/signal-chart';
 import { ChartLegend } from '@/components/insights/parts/chart-legend';
 import { ChartOrList } from '@/components/insights/parts/chart-or-list';
 import { Verdict } from '@/components/insights/parts/verdict';
@@ -17,8 +18,8 @@ import { MIN_NIGHTS, SIGNAL_DAYS, UNIT, signalPage, type SignalPage } from '@/st
 import { useStore } from '@/state/store';
 
 const PAGES = {
-  hrv: { title: 'HRV', label: 'HRV, last night', metric: 'hrv_rmssd', kind: 'line' },
-  rhr: { title: 'Resting heart rate', label: 'Resting heart rate, today', metric: 'resting_hr', kind: 'bars' },
+  hrv: { title: 'HRV', label: 'HRV, last night', metric: 'hrv_rmssd' },
+  rhr: { title: 'Resting heart rate', label: 'Resting heart rate, today', metric: 'resting_hr' },
 } as const;
 
 /** One health reading in detail. Sleep, HRV and resting heart rate each have their own page. */
@@ -60,7 +61,7 @@ function SignalDetail({ which }: { which: keyof typeof PAGES }) {
   const readout = (i: number) => {
     const v = page.series[i];
     if (v == null) return 'No reading. Counted as neutral.';
-    const diff = cfg.kind === 'bars' ? fromUsual(page.diffs[i]) : undefined;
+    const diff = fromUsual(page.diffs[i]);
     return `${Math.round(v)} ${unit}${diff ? ` · ${diff.toLowerCase()}` : ''}`;
   };
   const learning = page.state === 'learning';
@@ -71,14 +72,14 @@ function SignalDetail({ which }: { which: keyof typeof PAGES }) {
     <View style={styles.chart}>
       {learning ? (
         <View>
-          <UsualDifferenceChart kind="line" page={page} now={now} tz={tz} onHold={onHold} held={held} />
+          <SignalChart page={page} now={now} tz={tz} onHold={onHold} held={held} />
           <View pointerEvents="none" style={styles.centred}><Text style={styles.sub}>Your range appears here</Text></View>
         </View>
       ) : (
         <>
-          <UsualDifferenceChart kind={cfg.kind === 'line' ? 'line' : 'bars'} page={page} now={now} tz={tz} onHold={onHold} held={held} />
-          <ChartLegend items={legend(cfg.kind)} />
-          {isHrv ? <Text style={styles.note}>The gap is a night with no reading</Text> : null}
+          <SignalChart page={page} now={now} tz={tz} onHold={onHold} held={held} />
+          <ChartLegend items={[{ label: 'Your usual range', color: '#2F7CE85C' }, { label: isHrv ? 'Last night' : 'Today', color: '#FFFFFF' }]} />
+          {page.series.some(v => v == null) ? <Text style={styles.note}>A gap is a day with no reading</Text> : null}
         </>
       )}
     </View>
@@ -87,6 +88,7 @@ function SignalDetail({ which }: { which: keyof typeof PAGES }) {
   return (
     <Screen title={cfg.title}>
       <Verdict label={cfg.label} {...(latest != null ? { value: String(Math.round(latest)), unit } : { statement: 'No reading' })} reason={page.verdict} />
+      <Follows>
       {learning && (
         <View style={styles.block} accessible accessibilityLabel={`${page.nightsSoFar} of ${MIN_NIGHTS} nights`}>
           <Text style={styles.heading} accessibilityRole="header">{`${page.nightsSoFar} of ${MIN_NIGHTS} nights`}</Text>
@@ -99,13 +101,13 @@ function SignalDetail({ which }: { which: keyof typeof PAGES }) {
         <View style={styles.block}>
           <ChartOrList
             title={held != null ? dayLabel(held) : isHrv ? 'Against your range' : 'Against your usual'}
-            hint="hold to read"
+            hint="Hold to read a day"
             lead="Last 14 days"
             readout={held == null ? '' : readout(held)}
             summary={chartSummary(page, unit, learning)}
             chart={chart}
             list={<View>{page.series.map((v, i) => (
-              <WorkingRow key={i} title={dayLabel(i)} detail={v == null ? 'Counted as neutral' : cfg.kind === 'bars' ? fromUsual(page.diffs[i]) : undefined}
+              <WorkingRow key={i} title={dayLabel(i)} detail={v == null ? 'Counted as neutral' : fromUsual(page.diffs[i])}
                 value={v == null ? 'No reading' : `${Math.round(v)} ${unit}`} />
             )).reverse()}</View>}
           />
@@ -134,22 +136,9 @@ function SignalDetail({ which }: { which: keyof typeof PAGES }) {
         )}
       </View>
       <Text style={styles.foot}>{`Only ever compared with you, never with other people. ${source ? `${source}. ` : ''}This stays on your phone.`}</Text>
+      </Follows>
     </Screen>
   );
-}
-
-function legend(kind: 'line' | 'bars') {
-  return kind === 'line'
-    ? [
-      { label: 'Your usual range', color: `${paper.color.accentCobalt}29` },
-      { label: 'Last night', color: paper.color.textPrimary },
-    ]
-    : [
-      { label: 'Above your usual', color: paper.color.accentYellow },
-      { label: 'Below your usual', color: paper.color.accentCobalt },
-      { label: 'At your usual', color: paper.color.textSecondary },
-      { label: 'No reading', color: paper.color.textTertiary, dashed: true },
-    ];
 }
 
 function chartSummary(p: SignalPage, unit: string, learning: boolean): string {
@@ -162,9 +151,9 @@ function chartSummary(p: SignalPage, unit: string, learning: boolean): string {
 const styles = StyleSheet.create({
   block: { gap: paper.space.sm },
   chart: { gap: paper.space.md },
-  heading: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 22, fontWeight: '700' },
+  heading: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 24, fontWeight: '600' },
   note: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 16 },
-  centred: { position: 'absolute', left: 0, right: 0, top: 0, height: 140, alignItems: 'center', justifyContent: 'center' },
+  centred: { position: 'absolute', left: 0, right: 0, top: 0, height: 196, alignItems: 'center', justifyContent: 'center' },
   dots: { flexDirection: 'row', gap: paper.space.sm },
   dot: { width: 12, height: 12, borderRadius: 6, borderWidth: 1.5, borderColor: paper.color.accentCobalt },
   dotOn: { backgroundColor: paper.color.accentCobalt },
