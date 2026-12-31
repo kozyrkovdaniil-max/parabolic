@@ -21,11 +21,10 @@ export const REVIEW = {
   /** Past the open row the header follows the finger at this rate. */
   rubber: 0.6,
   /** Header row height and the readiness ring's centre in it. */
-  header: 46,
+  header: 47,
   ring: { x: home.layout.gaugeLeft + home.layout.gauge / 2, y: 23 },
-  /** The stack behind the ring: dot k sits at dotX(k), 30 pt across. */
+  /** A suggestion's circle at rest, out of sight behind the ring. */
   dot: 30,
-  stackWidth: 88,
   /** Row circles: 60 pt, in 64 pt slots 12 apart, starting at the side inset. Slot 0 is the readiness ring. */
   circle: 60,
   slot: 64,
@@ -34,11 +33,6 @@ export const REVIEW = {
   labelY: 46 + 12 + 6 + 60 + 6,
 } as const;
 
-/** Centre x of stack dot k at rest. Worklet: animated styles call it on the UI thread. */
-export function dotX(k: number) {
-  'worklet';
-  return home.layout.gaugeLeft + 28 + 15 * Math.min(k, 2) + REVIEW.dot / 2;
-}
 /** Centre x of row slot i (0 is the readiness ring). Worklet: animated styles call it on the UI thread. */
 export function slotX(i: number) {
   'worklet';
@@ -64,7 +58,7 @@ export const TONE: Record<ReviewTone, { ring: string; fill: string }> = {
 };
 
 /**
- * The suggestions. At rest the first three peek out from behind the readiness ring as small dots; as Home is pulled
+ * The suggestions. At rest they are out of sight behind the readiness ring, which carries one amber mark; as Home is pulled
  * down each one travels to its own slot in a row under the header and grows to 60 pt, the rest come out from behind
  * the stack, and times and labels fade in last. Pulled past the open row, the first suggestion swells and the others
  * give way. Every value is a function of `pull`, so it follows the finger and reverses exactly.
@@ -104,9 +98,9 @@ function ReviewCircle({ item, k, pull, strain, open, onPress }: {
   item: ReviewItem; k: number; pull: SharedValue<number>; strain: Readonly<SharedValue<number>>; open: boolean; onPress(): void;
 }) {
   const tone = TONE[item.tone];
-  const sx = dotX(k);
+  const sx = REVIEW.ring.x;
   const ex = slotX(k + 1);
-  const hidden = k > 2; // starts behind the stack, not as a visible dot
+  const from = Math.min(k, 3) * 0.12; // later ones come out a little later
   const circle = useAnimatedStyle(() => {
     const p = Math.min(1, pull.get() / REVIEW.row);
     const e = armOf(pull.get());
@@ -116,7 +110,7 @@ function ReviewCircle({ item, k, pull, strain, open, onPress }: {
     // Each dot further back strains a little less, so the stack reads as being dragged from the front.
     const s = strain.get() * (1 - 0.25 * Math.min(k, 2));
     return {
-      opacity: (hidden ? interpolate(p, [0.35, 0.8], [0, 1], Extrapolation.CLAMP) : 1) * (k === 0 ? 1 : 1 - 0.55 * e),
+      opacity: interpolate(p, [from, from + 0.3], [0, 1], Extrapolation.CLAMP) * (k === 0 ? 1 : 1 - 0.55 * e),
       transform: [
         { translateX: (sx - ex) * (1 - p) + (k === 0 ? 0 : 14 * e) },
         { translateY: (REVIEW.ring.y - REVIEW.circleY) * (1 - py) + (k === 0 ? 10 * e : 0) },

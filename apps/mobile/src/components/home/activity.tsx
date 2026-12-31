@@ -54,6 +54,6 @@ export const OpenActivity = memo(function OpenActivity() {
 const styles = StyleSheet.create({
   stack: { gap: 20 },
   empty: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 21 },
-  open: { alignSelf: 'center', minHeight: 44, paddingHorizontal: 18, borderRadius: 999, backgroundColor: paper.color.surfaceChip, alignItems: 'center', justifyContent: 'center' },
-  openText: { color: paper.color.textPrimary, fontSize: 15, fontWeight: '700' },
+  open: { alignSelf: 'center', minHeight: 42, paddingHorizontal: 26, borderRadius: 999, backgroundColor: '#FFFFFF14', alignItems: 'center', justifyContent: 'center' },
+  openText: { color: paper.color.textPrimary, fontSize: 14, fontWeight: '600' },
 });

@@ -54,9 +54,9 @@ const H = 46;
 const styles = StyleSheet.create({
   // Ends short of the plus button, which is level with it.
   wrap: { position: 'absolute', left: home.layout.sideInset, right: home.layout.sideInset + home.layout.fab + 12, flexDirection: 'row', gap: 8 },
-  tabs: { flex: 1, maxWidth: 260, height: H, padding: PAD, borderRadius: 999, flexDirection: 'row', backgroundColor: paper.color.surfaceSolid },
-  thumb: { position: 'absolute', left: PAD, top: PAD, bottom: PAD, borderRadius: 999, backgroundColor: paper.color.surfaceSelected },
+  tabs: { flex: 1, maxWidth: 260, height: H, padding: PAD, borderRadius: 999, flexDirection: 'row', backgroundColor: '#111B2C' },
+  thumb: { position: 'absolute', left: PAD, top: PAD, bottom: PAD, borderRadius: 999, backgroundColor: '#FFFFFF24' },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  name: { color: paper.color.textPrimary, fontSize: 13, fontWeight: '700' },
-  round: { width: H, height: H, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: paper.color.surfaceSolid },
+  name: { color: paper.color.textPrimary, fontSize: 14, fontWeight: '600' },
+  round: { width: H, height: H, borderRadius: 999, alignItems: 'center', justifyContent: 'center', backgroundColor: '#111B2C' },
 });

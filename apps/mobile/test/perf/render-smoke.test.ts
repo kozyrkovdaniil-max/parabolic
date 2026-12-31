@@ -12,7 +12,7 @@ it('mounts Home and its deferred Timeline in Node, with nothing made up beside t
 
     await flushFrames();
     const hasControl = (label: string) => tree.root.findAll(node => node.props.accessibilityLabel === label).length > 0;
-    expect(hasControl('Next')).toBe(true);
+    expect(hasControl('View: Today')).toBe(true);
     // Labs is off here, as in a default build: no Holding co. page, and no Delegate in the plus menu.
     expect(hasControl('Who works for you: the org chart')).toBe(false);
     const fab = tree.root.findAll(n => Array.isArray(n.props.items) && 'onAdd' in n.props)[0]!;
@@ -73,7 +73,7 @@ const pageCount = (carousel: ReactTestInstance | undefined) =>
   carousel?.findAll(n => typeof n.type === 'function' && (n.type as { name?: string }).name === 'Page').length ?? 0;
 
 const nextButton = (tree: ReactTestRenderer) =>
-  tree.root.findAll(n => n.props.accessibilityLabel === 'Next' && typeof n.props.onPress === 'function')[0]!.props.onPress as () => void;
+  tree.root.findAll(n => typeof n.props.onNext === 'function')[0]!.props.onNext as () => void;
 
 /** The carousel's swipe, as the gesture stand-in keeps it: the config the component handed to Gesture Handler. */
 function swipeOf(tree: ReactTestRenderer) {
@@ -104,7 +104,7 @@ const toTimeline = async () => {
 };
 
 const previousButton = (tree: ReactTestRenderer) =>
-  tree.root.findAll(n => n.props.accessibilityLabel === 'Previous' && typeof n.props.onPress === 'function')[0]!.props.onPress as () => void;
+  tree.root.findAll(n => typeof n.props.onPrev === 'function')[0]!.props.onPrev as () => void;
 
 /** Where the strip is, as the carousel's pages are told it. */
 const stripAt = (tree: ReactTestRenderer) =>

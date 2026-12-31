@@ -20,10 +20,10 @@ export const day = {
   },
   /** The Day view's own colours (Paper: "Timeline / Today"). Block fills come from `paper.gradient`. */
   color: {
-    hourLabel: '#888888',
-    hourLine: '#FFFFFF14',
-    blockBorder: '#FFFFFF26',
-    blockSub: '#FFFFFFB3',
+    hourLabel: '#B0C0DC',
+    hourLine: '#AAC8FF16',
+    blockBorder: '#AAD2FF3D',
+    blockSub: '#FFFFFFBF',
     lockIcon: '#FFFFFF99',
     checkbox: '#FFFFFFCC',
     grip: '#FFFFFF80',
@@ -31,20 +31,20 @@ export const day = {
     openFill: '#0C1C38',
     rail: '#FFFFFF1A',
     railPast: '#38A8FF99',
-    energyFill: '#38A8FF24',
-    energyLine: '#38A8FF',
+    energyFill: '#4FA3FF66',
+    energyLine: '#8CC8FFBF',
   },
   layout: {
     perMinute: 56 / 60, // 56 pt per hour (09 y172 → 18 y676)
-    blockLeft: 74,
-    blockRight: 16,
+    blockLeft: 54,
+    blockRight: 10,
     blockRadius: 14, // open window and similar chrome; event blocks use live blockRadius() instead
-    shortBlock: 34, // pt; shorter blocks use one compact line, with the start time on the right
+    shortBlock: 42, // pt; shorter blocks use one compact line, with the start time on the right
     hourLabelLeft: 0,
-    hourLabelWidth: 50, // right-aligned, ending 8 pt before the rail
-    hourLineLeft: 68,
+    hourLabelWidth: 36, // right-aligned, ending 10 pt before the rail
+    hourLineLeft: 46,
     gutter: 58, // energy curve lives in x 0…58; the rail sits on its right edge
-    rail: 58,
+    rail: 46,
     pillInset: 6,
     pillTop: 3,
     pillHeight: 52,

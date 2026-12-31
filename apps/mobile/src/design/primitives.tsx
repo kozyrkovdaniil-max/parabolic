@@ -90,7 +90,7 @@ export function Icon({ n, s = 20, c = paper.color.textPrimary, w = 2.5 }: { n: k
 
 /* ---------- Buttons ---------- */
 
-type BtnKind = 'primary' | 'secondary' | 'ghost' | 'danger';
+type BtnKind = 'primary' | 'secondary' | 'ghost' | 'danger' | 'quiet';
 export function Button({
   label, icon, kind = 'primary', onPress, style, compact, accessibilityLabel, disabled,
 }: { label: string; icon?: string; kind?: BtnKind; onPress: (e: GestureResponderEvent) => void; style?: StyleProp<ViewStyle>; compact?: boolean; accessibilityLabel?: string; disabled?: boolean }) {
@@ -111,12 +111,13 @@ export function Button({
         compact && styles.btnCompact,
         primary && styles.btnPrimary,
         kind === 'secondary' && styles.btnSecondary,
+        kind === 'quiet' && styles.btnQuiet,
         kind === 'danger' && styles.btnDanger,
         disabled && { opacity: 0.5 },
         style,
       ]}>
       {icon && <Icon n={icon} s={15} c={fg} />}
-      <Text style={[styles.btnLabel, primary && styles.btnLabelPrimary, { color: fg }, compact && { fontSize: 13 }]}>{label}</Text>
+      <Text style={[styles.btnLabel, primary && styles.btnLabelPrimary, kind === 'quiet' && styles.btnLabelQuiet, { color: fg }, compact && { fontSize: 13 }]}>{label}</Text>
     </Press>
   );
 }
@@ -326,6 +327,8 @@ const styles = StyleSheet.create({
   btnPrimary: { backgroundColor: paper.color.textPrimary },
   btnSecondary: { backgroundColor: paper.color.surfaceChip },
   btnDanger: { backgroundColor: paper.color.surfaceChip },
+  btnQuiet: { minHeight: 50, backgroundColor: '#FFFFFF14' },
+  btnLabelQuiet: { fontWeight: '600' },
   btnLabel: { fontSize: 15, fontWeight: '700' },
   btnLabelPrimary: { fontWeight: '700', letterSpacing: 0.84, textTransform: 'uppercase', fontSize: 15 },
   iconBtn: { width: HIT, height: HIT, borderRadius: HIT / 2, alignItems: 'center', justifyContent: 'center' },
@@ -356,8 +359,8 @@ const styles = StyleSheet.create({
   rowActionBox: { minHeight: HIT, minWidth: HIT, alignItems: 'flex-end', justifyContent: 'center' },
   rowAction: { color: paper.color.accentCobalt, fontSize: 15, fontWeight: '700' },
   ledger: { flexDirection: 'row', alignItems: 'baseline', gap: 12 },
-  ledgerLane: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 22, fontWeight: '700', fontVariant: ['tabular-nums'] },
-  ledgerTitle: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 22, fontWeight: '700' },
-  ledgerDetail: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 21 },
+  ledgerLane: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 21, fontWeight: '600', fontVariant: ['tabular-nums'] },
+  ledgerTitle: { color: paper.color.textPrimary, fontSize: 15, lineHeight: 21, fontWeight: '600' },
+  ledgerDetail: { color: paper.color.textSecondary, fontSize: 14, lineHeight: 19 },
   panel: { backgroundColor: paper.color.surfaceGlass, borderRadius: radius.xl, borderWidth: 1, borderColor: paper.color.surfaceChip, padding: 20, gap: 14 },
 });

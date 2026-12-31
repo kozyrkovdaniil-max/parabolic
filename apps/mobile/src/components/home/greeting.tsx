@@ -70,20 +70,20 @@ export const Greeting = memo(function Greeting({ day, hello, timeZone, summary, 
       <Line>
         <Muted>{lead}</Muted>
         <Link onPress={onEvents} label="Open timeline">
-          <View style={[styles.icon, { width: 30, height: 29, marginLeft: 8, marginRight: 12 }]}><CountGlyph n={s.events} /></View>
+          <View style={[styles.icon, { width: 23, height: 23, marginLeft: 7, marginRight: 7 }]}><CountGlyph n={s.events} width={23} height={23} /></View>
           <Strong>{plural(s.events, 'event', 'events')},</Strong>
         </Link>
       </Line>
       <Line>
         <Link onPress={onEvents} label="Open timeline">
-          <View style={[styles.icon, { width: 27, height: 27, marginLeft: 3, marginRight: 11 }]}><MeetingGlyph /></View>
+          <View style={[styles.icon, { width: 23, height: 23, marginLeft: 0, marginRight: 8 }]}><MeetingGlyph size={23} /></View>
           <Strong>{s.meetings} {plural(s.meetings, 'meeting', 'meetings')}</Strong>
         </Link>
         <Muted> and</Muted>
       </Line>
       <Line>
         <Link onPress={onTasks} label="Open feed">
-          <View style={[styles.icon, { width: 25, height: 25, marginLeft: 3, marginRight: 11 }]}><CheckGlyph /></View>
+          <View style={[styles.icon, { width: 23, height: 23, marginLeft: 0, marginRight: 8 }]}><CheckGlyph size={23} /></View>
           <Strong>{s.tasks} {tasksWord}</Strong>
         </Link>
         {tail ? <Muted> {tail}</Muted> : <Muted>.</Muted>}
@@ -93,7 +93,7 @@ export const Greeting = memo(function Greeting({ day, hello, timeZone, summary, 
 });
 
 const Line = ({ children }: { children: ReactNode }) => <View style={styles.line}>{children}</View>;
-const Muted = ({ children }: { children: ReactNode }) => <Text style={[home.type.greeting, { color: paper.color.textOnSky }]}>{children}</Text>;
+const Muted = ({ children }: { children: ReactNode }) => <Text style={[home.type.greeting, { color: paper.color.textPrimary }]}>{children}</Text>;
 const Strong = ({ children }: { children: ReactNode }) => <Text style={[home.type.greeting, { color: paper.color.textPrimary }]}>{children}</Text>;
 const Link = ({ children, onPress, label }: { children: ReactNode; onPress(): void; label: string }) => (
   <Press onPress={onPress} accessibilityRole="link" accessibilityLabel={label} style={styles.link}>
@@ -104,6 +104,5 @@ const Link = ({ children, onPress, label }: { children: ReactNode; onPress(): vo
 const styles = StyleSheet.create({
   line: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', minHeight: home.type.greeting.lineHeight },
   link: { flexDirection: 'row', alignItems: 'center' },
-  // Icon boxes measured from the mockup: count 30×29, meeting 27×27, check 25×25; 11–12 pt to the text.
   icon: { flexShrink: 0 },
 });

@@ -1123,6 +1123,19 @@ A task whose planned time passed used to drop out of the plan: the planner only 
 - **Tested:** `day-review.test.ts`, `timeline.test.ts`, `activity.test.ts`, `store.test.ts`.
 - Not yet checked on the physical Android device.
 
+## PAR-185: One top for every page, and the prototype's look and motion (2026-12-31)
+Daniel's verdict on the Pixel build: far from the prototype. Home, Day and Health each had a header, a week strip and a sky of their own, so changing page swapped a whole screen. Now app and prototype were put side by side at the same size and the app rebuilt from the differences.
+- **One top (`components/top/`):** the ring with the score, the date, the month and the week lie over the pager and stay put. Off Home the wordmark leaves and the rest rises 42 pt. The month opens from its name or by dragging the strip, on every page. The selected day is a pill that stretches as it moves.
+- **Pages change in place:** Home's blocks lift away, the next page rises, both driven by the pager position, so they follow the finger. Home to Health never passes through Day. Springs are the prototype's (`flow` in `motion.ts`).
+- **One glow, blue at every hour.** Night was violet and evening orange. It is drawn once for all pages, on layers under half the old height.
+- **Day:** one line of its own: what is open (tap for the other views), "Add at", and the energy switch, which now says "Simulated". The curve is bright at its edge and swells out of the rail; a waking dip no longer collapses it to nothing. What has passed is dimmed. "Now" brings you back when you scroll away.
+- **Health:** no title and no second strip, smaller rings that fill a beat apart, a quiet button.
+- **Removed from Day:** the gutter markers and wake glow, the note over the hour labels, buffer stripes, the dashed "min open" card (Activity still suggests the next task), the side-panel button when upright, and arrows in the day view (a screen reader steps from the view button). The sticky mini header on Home.
+- **Type scale:** gains 10, 12, 14, 18, 24, 26 and 38 pt, and a 14 pt corner.
+- **Different from the prototype:** month rows are 44 pt, not 36, to keep the touch target. No substance curve yet.
+- **Tested:** `one-top.test.ts`, `health-tab.test.ts`, `drift.test.ts` (3:1 text contrast on the new glow), `render-smoke.test.ts`. Over the 400-line bound (about 700 added, 950 removed), because the pages could not lose their headers one at a time.
+- Not yet checked on the physical Android device. Compared in a browser build only. To check: smoothness of page changes and the month, dragging the strip, pulling Home down for suggestions, pinch on Day with the month open, and turning the phone.
+
 ## PAR-183: Last night opens inside the Sleep page (2026-12-30)
 The night breakdown was a page of its own, behind "Go deeper". The Sleep page now has a switch, "14 nights" and "Last night", and the phases, heart rate and ranges take the chart's place. From the prototype.
 - The night's detail is still read only while it is on screen, and never stored (rule 7).

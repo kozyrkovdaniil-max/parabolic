@@ -34,7 +34,7 @@ function InsightRow({ r }: { r: InsightRowData }) {
         <Text style={styles.title}>{r.title}</Text>
         <Text style={[styles.reason, r.amber && { color: paper.color.accentYellow }]} numberOfLines={1}>{r.reason}</Text>
       </View>
-      {r.trend && <Sparkline values={r.trend} color={r.color} />}
+      {r.trend && <Sparkline values={r.trend} color={r.color} width={78} height={30} dot />}
       <Text style={styles.value} numberOfLines={1}>{r.value}</Text>
       <View style={styles.chev}>{r.onPress && <Icon n="right" s={14} c={paper.color.textTertiary} />}</View>
     </>
@@ -50,9 +50,9 @@ function InsightRow({ r }: { r: InsightRowData }) {
 
 const styles = StyleSheet.create({
   list: { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: paper.color.surfaceChip },
-  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 64, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.surfaceChip },
-  title: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 22, fontWeight: '700' },
-  reason: { color: paper.color.textSecondary, fontSize: 15, lineHeight: 18 },
-  value: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 22, fontWeight: '700', fontVariant: ['tabular-nums'], minWidth: 64, textAlign: 'right' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 66, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: paper.color.surfaceChip },
+  title: { color: paper.color.textPrimary, fontSize: 15, lineHeight: 21, fontWeight: '600' },
+  reason: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 18 },
+  value: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 22, fontWeight: '600', fontVariant: ['tabular-nums'], minWidth: 64, textAlign: 'right' },
   chev: { width: 14, alignItems: 'flex-end' },
 });

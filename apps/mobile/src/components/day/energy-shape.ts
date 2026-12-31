@@ -11,8 +11,11 @@ import { energyAt, relativeEnergy } from './energy-tint';
 const STEP = 10 * MINUTE;
 /** Samples join one slice while the straight line stays this close to all of them, in points. A night is one slice. */
 const NEAR = 0.35;
-/** Width of the curve at no energy, as a share of its widest. */
+/** Width of the curve asleep, and at the lowest point of the waking day, as shares of its widest. */
 const FLOOR = 0.06;
+const AWAKE = 0.42;
+const HOUR = 60 * MINUTE;
+const ease = (x: number) => { const t = Math.max(0, Math.min(1, x)); return t * t * (3 - 2 * t); };
 const LINE = 1.5;
 /** The line's edges fade over this much, since a gradient's hard stop is not smoothed. */
 const SOFT = 0.75;
@@ -30,7 +33,9 @@ export function energyReach(curve: EnergyCurve, maxW: number): (t: Instant) => n
   const values = (settled.length ? settled : curve.points).map(p => p.value);
   const lo = Math.min(...values);
   const hi = Math.max(...values);
-  return t => maxW * (FLOOR + (1 - FLOOR) * relativeEnergy(energyAt(curve.points, t), lo, hi, wake != null && t < wake));
+  // Awake, even a dip is most of the way out; the base comes in after waking and leaves again towards the night.
+  const base = (t: Instant) => (wake == null ? FLOOR : FLOOR + (AWAKE - FLOOR) * ease((t - wake) / (3 * HOUR)) * (1 - ease((t - wake - 12 * HOUR) / (4 * HOUR))));
+  return t => { const b = base(t); return maxW * (b + (1 - b) * relativeEnergy(energyAt(curve.points, t), lo, hi, wake != null && t < wake)); };
 }
 
 /**

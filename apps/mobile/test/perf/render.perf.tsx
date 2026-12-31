@@ -75,6 +75,11 @@ function samples(scenario: string, reportMounts = false) {
   };
 }
 
+/** The day view has no arrows: this is what its screen-reader step runs, and the same work as a swipe landing. */
+function next(tree: ReactTestRenderer) {
+  (tree.root.findAll(n => typeof n.props.onNext === 'function')[0]!.props.onNext as () => void)();
+}
+
 /** Presses the first control whose accessibility label matches. */
 function press(tree: ReactTestRenderer, label: RegExp) {
   const hit = tree.root.findAll(n => typeof n.props.accessibilityLabel === 'string' && label.test(n.props.accessibilityLabel as string) && typeof n.props.onPress === 'function')[0];
@@ -132,14 +137,14 @@ describe('render counts on the main screens', () => {
       rows.push(sample.row());
     };
 
-    await measure('Timeline: next day (arrow; same work as a swipe landing)', tree => press(tree, /^Next$/));
+    await measure('Timeline: next day (arrow; same work as a swipe landing)', tree => next(tree));
     await measure('Timeline: a swipe is released (the day it heads for is announced)', tree => {
       const s = useStore.getState();
       const carousel = tree.root.findAll(n => typeof n.props.onPreview === 'function' && typeof n.props.renderPage === 'function')[0];
       if (!carousel) throw new Error('no carousel');
       (carousel.props.onPreview as (d: number) => void)(addDays(s.selectedDay, 1, s.settings.timeZone));
     });
-    await measure('Timeline: the third day forward in a row', tree => press(tree, /^Next$/), async tree => { await act(async () => press(tree, /^Next$/)); await act(async () => press(tree, /^Next$/)); });
+    await measure('Timeline: the third day forward in a row', tree => next(tree), async tree => { await act(async () => next(tree)); await act(async () => next(tree)); });
     await measure('Home: pick tomorrow on the week card', () => { const s = useStore.getState(); s.selectDay(addDays(s.selectedDay, 1, s.settings.timeZone)); });
     // The work moved off the launch: the days before and after, built when the Timeline first comes into view.
     await measure('Timeline: first arrival', () => useStore.getState().requestPage(2), undefined, false);
@@ -188,7 +193,6 @@ describe('render counts on the main screens', () => {
       expect(text()).toContain('Tomorrow.');
       const w = toWall(tomorrow, before.settings.timeZone);
       expect(text()).toContain(`${w.day} ${MONTH_NAMES[w.month - 1]}. Go to today.`);
-      expect(text()).toContain(`${w.day} ${MONTH_NAMES[w.month - 1]}. Scroll to top.`);
       expect(text()).not.toMatch(/Good (morning|afternoon|evening)\./);
       await act(async () => { useStore.getState().selectDay(before.selectedDay); });
       expect(text()).toMatch(/Good (morning|afternoon|evening)\./);

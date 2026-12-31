@@ -4,8 +4,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { router } from 'expo-router';
 import type { SharedValue } from 'react-native-reanimated';
 import { useShallow } from 'zustand/react/shallow';
-import { MINUTE, minuteOfDay, startOfDay } from '@parabolic/shared';
+import { MINUTE, minuteOfDay, startOfDay, type Instant } from '@parabolic/shared';
 import { Press } from '@/components/press';
+import { useHeadingDay } from '@/components/top/heading-day';
 import { paper } from '@/design/paper-tokens';
 import { Button, Card } from '@/design/primitives';
 import { deviceCalendar } from '@/calendar/device-calendar';
@@ -42,16 +43,15 @@ function useRain(): { title: string; detail: string } | undefined {
   return text.title ? text : undefined;
 }
 
-/** The month or week card. */
-export const HomeCalendar = memo(function HomeCalendar({ collapse, lock }: { collapse: SharedValue<number>; lock: SharedValue<number> }) {
-  const { tz, selected, selectDay } = useStore(useShallow(s => ({ tz: s.settings.timeZone, selected: s.selectedDay, selectDay: s.selectDay })));
+/** The month or week card. It follows the day the Timeline is heading for, as the date above it does. */
+export const HomeCalendar = memo(function HomeCalendar({ collapse, lock, extra, heading }: {
+  collapse: SharedValue<number>; lock: SharedValue<number>; extra: SharedValue<number>; heading: SharedValue<Instant>;
+}) {
+  const { tz, selectDay } = useStore(useShallow(s => ({ tz: s.settings.timeZone, selectDay: s.selectDay })));
   const today = useStore(s => startOfDay(s.now, s.settings.timeZone));
-  const loads = useDayLoads(selected, tz);
-  return (
-    <View>
-      <CalendarWidget selected={selected} today={today} timeZone={tz} onSelect={selectDay} collapse={collapse} loads={loads} lock={lock} />
-    </View>
-  );
+  const day = useHeadingDay(heading);
+  const loads = useDayLoads(day, tz);
+  return <CalendarWidget selected={day} today={today} timeZone={tz} onSelect={selectDay} collapse={collapse} extra={extra} loads={loads} lock={lock} />;
 });
 
 /** The weather line under the calendar. */
