@@ -5,7 +5,8 @@ import { capacityParts } from '@parabolic/scheduler';
 import { formatDuration, formatHM } from '@parabolic/shared';
 import { Screen } from '@/components/screen';
 import { NightBreakdown } from '@/components/insights/night-breakdown';
-import { NightWindowsChart } from '@/components/insights/night-windows-chart';
+import { Follows } from '@/components/insights/in-place';
+import { NightWindowsChart, barShape } from '@/components/insights/night-windows-chart';
 import { ChartLegend } from '@/components/insights/parts/chart-legend';
 import { ChartOrList } from '@/components/insights/parts/chart-or-list';
 import { Verdict } from '@/components/insights/parts/verdict';
@@ -55,27 +56,29 @@ export function SleepDetail() {
   if (!adapt) return <Screen title="Sleep"><Text style={styles.off}>Health signals are off in Settings, so nothing is read or shown here.</Text></Screen>;
 
   const last = page.nights[NIGHTS_SHOWN - 1] ?? null;
+  const control = last ? <Segmented small label="Which nights to show" value={view} options={VIEWS} onChange={v => { setHeld(null); setView(v); }} /> : undefined;
   const heldNight = held != null ? page.nights[held] ?? null : null;
 
   return (
     <Screen title="Sleep">
       <Verdict label="Sleep, last night" {...(last ? { value: formatDuration(last.asleepMin) } : { statement: 'No reading' })} reason={page.verdict} />
-      {last && <Segmented label="Which nights to show" value={view} options={VIEWS} onChange={v => { setHeld(null); setView(v); }} />}
-      {last && view === 'last' ? <NightBreakdown /> : <View style={styles.block}>
+      <Follows>
+      {last && view === 'last' ? <NightBreakdown control={control} bar={barShape(last, tz, page.axis)} /> : <View style={styles.block}>
         <ChartOrList
           title={held != null ? nightLabel(held - (NIGHTS_SHOWN - 1), now, tz) : 'When you slept'}
-          hint="hold to read"
-          lead="Last 14 nights"
+          control={control}
+          hint="Hold to read a night"
+          lead={control ? undefined : 'Last 14 nights'}
           readout={held == null ? '' : heldNight ? nightReadout(heldNight, tz) : 'No reading. Counted as neutral.'}
           summary={chartSummary(page)}
           chart={
             <View style={styles.chart}>
               <NightWindowsChart nights={page.nights} axis={page.axis} usualOnset={page.usualOnset} usualWake={page.usualWake} now={now} tz={tz} onHold={onHold} held={held} />
               <ChartLegend items={[
-                { label: 'Your usual times', color: `${paper.color.accentCobalt}3D` },
-                { label: 'Asleep, last night', color: paper.color.textPrimary },
-                { label: 'In bed, when longer', color: `${paper.color.accentCobalt}40` },
-                { label: 'No reading', color: paper.color.textTertiary, dashed: true },
+                { label: 'Your usual times', color: '#2F7CE85C' },
+                { label: 'Last night', color: '#FFFFFF' },
+                ...(page.nights.some(n => n && hasAwakeTime(n)) ? [{ label: 'In bed, when longer', color: '#4796F066' }] : []),
+                ...(page.nights.some(n => !n) ? [{ label: 'No reading', color: paper.color.textTertiary, dashed: true }] : []),
               ]} />
               {page.outside ? <Text style={styles.note}>Some sleep falls outside this view</Text> : null}
             </View>
@@ -98,6 +101,7 @@ export function SleepDetail() {
       )}
       <GoDeeper rows={deeper} />
       <Text style={styles.foot}>{source ? `From ${source}. ` : ''}This stays on your phone.</Text>
+      </Follows>
     </Screen>
   );
 }
@@ -121,7 +125,7 @@ function chartSummary(p: SleepPage): string {
 const styles = StyleSheet.create({
   block: { gap: paper.space.sm },
   chart: { gap: paper.space.md },
-  heading: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 22, fontWeight: '700' },
+  heading: { color: paper.color.textPrimary, fontSize: 17, lineHeight: 24, fontWeight: '600' },
   sub: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 18 },
   note: { color: paper.color.textTertiary, fontSize: 13, lineHeight: 16 },
   off: { color: paper.color.textSecondary, fontSize: 20, lineHeight: 26 },

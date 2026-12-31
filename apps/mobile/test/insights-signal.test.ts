@@ -3,7 +3,7 @@ import { addDays, fromWall, type HealthMetric, type HealthSample } from '@parabo
 import { usualBand, type CapacityBreakdown, type CapacityPart } from '@parabolic/scheduler';
 import type { ReasonPart } from '../src/state/insights';
 import { signalWord } from '../src/state/insights';
-import { dayWord, linePath, signalPage } from '../src/state/insights-signal';
+import { dayWord, curvePath, signalPage } from '../src/state/insights-signal';
 
 const TZ = 'Europe/Rome';
 const text = (r: ReasonPart[]) => r.map(p => p.text).join('');
@@ -174,19 +174,18 @@ describe('signalPage with a long history', () => {
   });
 });
 
-describe('linePath', () => {
+describe('curvePath', () => {
   const x = (i: number) => i * 10;
   const y = (v: number) => 100 - v;
 
-  it('breaks the line at a day with no reading', () => {
-    const p = linePath([10, 20, undefined, 30, 40], x, y);
-    expect(p.d).toBe('M0.0 90.0 L10.0 80.0 M30.0 70.0 L40.0 60.0 ');
-    expect(p.dots).toEqual([]);
+  it('breaks the line and its shade at a day with no reading', () => {
+    const p = curvePath([10, 20, undefined, 30, 40], x, y, 100);
+    expect(p.d).toBe('M0.0 90.0C5.0 90.0 5.0 80.0 10.0 80.0M30.0 70.0C35.0 70.0 35.0 60.0 40.0 60.0');
+    expect(p.area.match(/Z/g)).toHaveLength(2);
+    expect(p.area).toContain('L10.0 100.0L0.0 100.0Z');
   });
 
-  it('still draws a lone reading between two gaps, as a dot', () => {
-    const p = linePath([10, undefined, 30, undefined, 50], x, y);
-    expect(p.dots).toEqual([0, 2, 4]);
-    expect(p.d).toBe('');
+  it('draws no line for a lone reading between two gaps', () => {
+    expect(curvePath([10, undefined, 30, undefined, 50], x, y, 100)).toEqual({ d: '', area: '' });
   });
 });

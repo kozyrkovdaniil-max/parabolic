@@ -39,6 +39,8 @@ export const flow = {
   trail: fab(250, 0.78),
   /** Rings filling. */
   ring: fab(70, 0.86),
+  /** Charts drawing themselves, and a night coming apart into its phases. */
+  draw: fab(48, 1),
   /** The energy curve swelling out of the rail. */
   curve: fab(90, 0.68),
   /** Blocks arriving on a page. */

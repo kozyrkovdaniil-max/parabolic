@@ -1123,6 +1123,17 @@ A task whose planned time passed used to drop out of the plan: the planner only 
 - **Tested:** `day-review.test.ts`, `timeline.test.ts`, `activity.test.ts`, `store.test.ts`.
 - Not yet checked on the physical Android device.
 
+## PAR-186: Readings open inside Health, and the night comes out of its bar (2026-12-31)
+Sleep, HRV and resting heart rate were pages pushed over Health, with a header of their own. They now open in its place, under the shared top, as in the prototype.
+- **The number you tap grows into the headline,** and shrinks back into its row when you go back, also after scrolling. Android's back does the same. Leaving Health puts the list back.
+- **Sleep:** the 14 nights stand as columns over a band from your usual bedtime to your usual waking, and grow down one after another. "Last night" takes the bar apart: each phase leaves it for its own lane, then heart rate is drawn.
+- **HRV and resting heart rate** share one chart: a smooth line over your usual range. Resting heart rate was bars of the difference; the difference is still said when you hold a day.
+- **Chart or List** no longer sits beside the choice of nights. With a screen reader on it does, and starts on the list.
+- **Every segmented control** has one thumb that slides, in the quiet grey of the prototype.
+- A link to `/insight/sleep` still opens the page on its own, with a title and a way back.
+- **Tested:** `readings-in-place.test.ts`, `insights-signal.test.ts`, `night-in-place.test.ts`.
+- Not yet checked on the physical Android device. Compared in a browser build only. To check: the number starting exactly on the row, the bar coming apart at full speed, back in the middle of opening, and holding a chart inside the scrolling page.
+
 ## PAR-185: One top for every page, and the prototype's look and motion (2026-12-31)
 Daniel's verdict on the Pixel build: far from the prototype. Home, Day and Health each had a header, a week strip and a sky of their own, so changing page swapped a whole screen. Now app and prototype were put side by side at the same size and the app rebuilt from the differences.
 - **One top (`components/top/`):** the ring with the score, the date, the month and the week lie over the pager and stay put. Off Home the wordmark leaves and the rest rises 42 pt. The month opens from its name or by dragging the strip, on every page. The selected day is a pill that stretches as it moves.

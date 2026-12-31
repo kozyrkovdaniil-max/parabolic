@@ -46,7 +46,7 @@ export function buildActivity(a: {
   const byId = new Map(tasks.map(t => [t.id, t]));
   const out: ActivityItem[] = [];
   if (a.reports && !todaysCheckIn(a.reports, now, tz)) {
-    out.push({ id: 'checkin', kind: 'checkin', title: 'How are you today?', detail: 'Check in: energy and tiredness. Takes ten seconds', at: now + 2 });
+    out.push({ id: 'checkin', kind: 'checkin', title: 'How are you today?', detail: 'Check in on energy and tiredness', at: now + 2 });
   }
   if (a.focusing) {
     const f = a.focusing;

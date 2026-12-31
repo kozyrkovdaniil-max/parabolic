@@ -45,7 +45,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingVertical: paper.space.sm },
   dot: { width: 6, height: 6, borderRadius: 3 },
   text: { flex: 1 },
-  title: { color: paper.color.textPrimary, fontSize: 15, lineHeight: 22, fontWeight: '700' },
+  title: { color: paper.color.textPrimary, fontSize: 15, lineHeight: 22, fontWeight: '600' },
   detail: { color: paper.color.textSecondary, fontSize: 13, lineHeight: 16 },
-  value: { color: paper.color.textPrimary, fontSize: 15, lineHeight: 22, fontWeight: '700', fontVariant: ['tabular-nums'], textAlign: 'right' },
+  value: { color: paper.color.textPrimary, fontSize: 15, lineHeight: 22, fontWeight: '600', fontVariant: ['tabular-nums'], textAlign: 'right' },
 });

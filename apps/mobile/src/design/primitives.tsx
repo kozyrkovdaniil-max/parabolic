@@ -1,11 +1,11 @@
-import { type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { StyleSheet, Switch, Text, View, type GestureResponderEvent, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from 'react-native';
 import { router } from 'expo-router';
-import Animated, { useAnimatedProps, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedProps, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { HIT, radius, space } from './tokens';
 import { paper } from './paper-tokens';
-import { haptic, spring } from './motion';
+import { flow, haptic, spring } from './motion';
 import { Press } from '@/components/press';
 
 /* ---------- Text ---------- */
@@ -132,18 +132,28 @@ export function IconButton({ icon, label, onPress, size = 18, tint = paper.color
 
 /* ---------- Segmented control ---------- */
 
+const SEG_PAD = 3, SEG_GAP = 2;
+
 export function Segmented<V extends string>({ value, options, onChange, label, small }: {
   value: V; options: { value: V; label: string }[]; onChange: (v: V) => void; label: string; small?: boolean;
 }) {
+  // One thumb slides between equal segments. Until the row has been measured the chosen segment carries the fill itself.
+  const [w, setW] = useState(0);
+  const at = Math.max(0, options.findIndex(o => o.value === value));
+  const x = useSharedValue(at);
+  useEffect(() => { x.set(withSpring(at, flow.lead)); }, [at, x]);
+  const step = (w - SEG_PAD * 2 + SEG_GAP) / options.length;
+  const thumb = useAnimatedStyle(() => ({ transform: [{ translateX: x.get() * step }] }), [step]);
   return (
-    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.seg}>
+    <View accessibilityRole="radiogroup" accessibilityLabel={label} style={styles.seg} onLayout={e => setW(e.nativeEvent.layout.width)}>
+      {w > 0 && <Animated.View pointerEvents="none" style={[styles.segThumb, { width: step - SEG_GAP }, thumb]} />}
       {options.map(o => {
         const on = o.value === value;
         return (
           // The pill is 44 pt; the slop brings each segment's touch area up to it (AGENTS.md: ≥ 44 pt targets).
-          <Press key={o.value} to={0.97} accessibilityRole="radio" accessibilityState={{ checked: on }} hitSlop={{ top: small ? 7 : 3, bottom: small ? 7 : 3 }} onPress={() => { haptic.tick(); onChange(o.value); }}
-            style={[styles.segItem, small && { height: 30 }, on && styles.segOn]}>
-            <Text numberOfLines={1} style={[styles.segLabel, small && { fontSize: 13 }, { color: on ? paper.color.bg : paper.color.textSecondary, fontWeight: on ? '700' : '600' }]}>{o.label}</Text>
+          <Press key={o.value} to={0.97} accessibilityRole="radio" accessibilityState={{ checked: on }} hitSlop={{ top: small ? 6 : 3, bottom: small ? 6 : 3 }} onPress={() => { haptic.tick(); onChange(o.value); }}
+            style={[styles.segItem, small && styles.segSmall, on && w === 0 && styles.segOn]}>
+            <Text numberOfLines={1} style={[styles.segLabel, { color: on ? paper.color.textPrimary : paper.color.textSecondary }]}>{o.label}</Text>
           </Press>
         );
       })}
@@ -330,12 +340,14 @@ const styles = StyleSheet.create({
   btnQuiet: { minHeight: 50, backgroundColor: '#FFFFFF14' },
   btnLabelQuiet: { fontWeight: '600' },
   btnLabel: { fontSize: 15, fontWeight: '700' },
-  btnLabelPrimary: { fontWeight: '700', letterSpacing: 0.84, textTransform: 'uppercase', fontSize: 15 },
+  btnLabelPrimary: { fontWeight: '600', fontSize: 15 },
   iconBtn: { width: HIT, height: HIT, borderRadius: HIT / 2, alignItems: 'center', justifyContent: 'center' },
-  seg: { flexDirection: 'row', padding: 3, backgroundColor: paper.color.surfaceChip, borderRadius: 999, gap: 2 },
+  seg: { flexDirection: 'row', padding: SEG_PAD, backgroundColor: '#FFFFFF12', borderRadius: 999, gap: SEG_GAP },
   segItem: { flex: 1, height: 38, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
-  segOn: { backgroundColor: paper.color.textPrimary },
-  segLabel: { fontSize: 13 },
+  segSmall: { height: 32, minWidth: 82 },
+  segOn: { backgroundColor: '#FFFFFF26' },
+  segThumb: { position: 'absolute', left: SEG_PAD, top: SEG_PAD, bottom: SEG_PAD, borderRadius: 999, backgroundColor: '#FFFFFF26' },
+  segLabel: { fontSize: 13, fontWeight: '600' },
   chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 999, borderWidth: 1, borderColor: 'transparent', backgroundColor: paper.color.surfaceChip, flexDirection: 'row', alignItems: 'center', gap: 7 },
   chipOn: { backgroundColor: paper.color.surfaceSelected, borderColor: paper.color.accentCobalt },
   chipLabel: { fontSize: 15, fontWeight: '700', fontVariant: ['tabular-nums'] },
