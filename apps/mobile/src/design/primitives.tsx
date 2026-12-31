@@ -340,7 +340,7 @@ const styles = StyleSheet.create({
   btnQuiet: { minHeight: 50, backgroundColor: '#FFFFFF14' },
   btnLabelQuiet: { fontWeight: '600' },
   btnLabel: { fontSize: 15, fontWeight: '700' },
-  btnLabelPrimary: { fontWeight: '700', letterSpacing: 0.84, textTransform: 'uppercase', fontSize: 15 },
+  btnLabelPrimary: { fontWeight: '600', fontSize: 15 },
   iconBtn: { width: HIT, height: HIT, borderRadius: HIT / 2, alignItems: 'center', justifyContent: 'center' },
   seg: { flexDirection: 'row', padding: SEG_PAD, backgroundColor: '#FFFFFF12', borderRadius: 999, gap: SEG_GAP },
   segItem: { flex: 1, height: 38, borderRadius: 999, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },

@@ -80,7 +80,7 @@ export function InsightsPage({ stage, pos, shown, onReading, lead, children }: {
     hrv: dailySeries(samples, 'hrv_rmssd', tz, input.now, 7),
     rhr: dailySeries(samples, 'resting_hr', tz, input.now, 7),
   }), [samples, tz, input.now]);
-  const waiting = adapt ? 'Waiting for data' : 'Signals off';
+  const waiting = '–'; // why is said under the title
   const word = (v: number | undefined, band: typeof bands.sleep, days: number | undefined, fine: string) => signalWord({ value: v, band, days, adapt, fine });
   const push = (metric: string) => router.push({ pathname: '/insight/[metric]', params: { metric, day: String(day) } });
   const open = (metric: ReadingKey) => (from: From | null) => onReading(metric, from);
